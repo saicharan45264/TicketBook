@@ -27,54 +27,85 @@ async function main() {
     },
   });
 
-  const sampleEvents = [
+  const hyderabadEvents = [
     {
-      eventCode: 'CON-2026-01',
-      name: 'Midnight Synthwave Live',
-      venue: 'Starlight Amphitheatre',
+      eventCode: 'HYD-DRUM-2026',
+      name: 'Drum Tao India Tour 2026',
+      venue: 'Sarath City Capital Mall, Kondapur, Hyderabad',
       category: 'concert',
-      dateTime: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      dateTime: new Date('2026-12-20T19:00:00+05:30'),
       ticketPrice: 499,
-      seatsAvailable: 120,
+      seatsAvailable: 150,
+      imageUrl: '/uploads/hyd-drum-tao.jpg',
     },
     {
-      eventCode: 'CNF-2026-02',
-      name: 'Cloud & AI Architecture Summit',
-      venue: 'Metro Convention Center',
+      eventCode: 'HYD-MGS-2026',
+      name: 'MG Sreekumar Live in Concert',
+      venue: 'Shilpakala Vedika, Madhapur, Hyderabad',
+      category: 'concert',
+      dateTime: new Date('2026-12-27T18:30:00+05:30'),
+      ticketPrice: 999,
+      seatsAvailable: 200,
+      imageUrl: '/uploads/hyd-mg-sreekumar.jpg',
+    },
+    {
+      eventCode: 'HYD-IJOY-2026',
+      name: 'IndiaJoy 2026: Creator & Esports Conclave',
+      venue: 'Bharat Future City, Hyderabad',
       category: 'conference',
-      dateTime: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000),
+      dateTime: new Date('2026-12-18T10:00:00+05:30'),
       ticketPrice: 1499,
-      seatsAvailable: 80,
+      seatsAvailable: 300,
+      imageUrl: '/uploads/hyd-indiajoy.jpg',
     },
     {
-      eventCode: 'SPT-2026-03',
-      name: 'Championship Finals Night',
-      venue: 'National Stadium',
+      eventCode: 'HYD-NYE-2026',
+      name: 'Farewell 2026 Neon Soiree',
+      venue: 'Smaaash, Inorbit Mall, HITEC City, Hyderabad',
       category: 'sports',
-      dateTime: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000),
-      ticketPrice: 799,
-      seatsAvailable: 250,
+      dateTime: new Date('2026-12-31T20:00:00+05:30'),
+      ticketPrice: 1299,
+      seatsAvailable: 120,
+      imageUrl: '/uploads/hyd-neon-soiree.jpg',
     },
     {
-      eventCode: 'THT-2026-04',
-      name: 'The Glass Orchestra',
-      venue: 'Royal Opera House',
+      eventCode: 'HYD-ARR-2027',
+      name: 'A.R. Rahman — The Wonderment Tour Live',
+      venue: 'Gachibowli Stadium, Hyderabad',
+      category: 'concert',
+      dateTime: new Date('2027-01-31T19:00:00+05:30'),
+      ticketPrice: 2499,
+      seatsAvailable: 500,
+      imageUrl: '/uploads/hyd-ar-rahman.jpg',
+    },
+    {
+      eventCode: 'HYD-RNG-2026',
+      name: 'Hyderabad Stand-Up & Theatre Night',
+      venue: 'Rangbhoomi Spaces, Gachibowli, Hyderabad',
       category: 'theatre',
-      dateTime: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000),
-      ticketPrice: 699,
-      seatsAvailable: 45,
+      dateTime: new Date('2026-12-22T20:00:00+05:30'),
+      ticketPrice: 399,
+      seatsAvailable: 80,
+      imageUrl: '/uploads/hyd-rangbhoomi.jpg',
     },
   ];
 
-  for (const ev of sampleEvents) {
+  for (const ev of hyderabadEvents) {
     await prisma.event.upsert({
       where: { eventCode: ev.eventCode },
-      update: { ticketPrice: ev.ticketPrice },
+      update: {
+        name: ev.name,
+        venue: ev.venue,
+        category: ev.category,
+        dateTime: ev.dateTime,
+        ticketPrice: ev.ticketPrice,
+        imageUrl: ev.imageUrl,
+      },
       create: ev,
     });
   }
 
-  console.log('Seeded admin, demo user, and sample upcoming events.');
+  console.log('Seeded admin, demo user, and 6 upcoming Hyderabad events with posters.');
 }
 
 main()
