@@ -30,6 +30,7 @@ async function createEvent(data) {
       dateTime: new Date(data.dateTime),
       ticketPrice: data.ticketPrice,
       seatsAvailable: data.seatsAvailable,
+      imageUrl: data.imageUrl ? data.imageUrl.trim() : null,
     },
   });
 }
@@ -87,6 +88,9 @@ async function updateEvent(id, data) {
   if (data.dateTime !== undefined) updatePayload.dateTime = new Date(data.dateTime);
   if (data.ticketPrice !== undefined) updatePayload.ticketPrice = data.ticketPrice;
   if (data.seatsAvailable !== undefined) updatePayload.seatsAvailable = data.seatsAvailable;
+  if (data.imageUrl !== undefined) {
+    updatePayload.imageUrl = data.imageUrl ? data.imageUrl.trim() : null;
+  }
 
   return prisma.event.update({
     where: { id },

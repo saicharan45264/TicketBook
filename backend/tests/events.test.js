@@ -292,4 +292,53 @@ describe('Events API (/api/events)', () => {
       expect(res.body.event.seatsAvailable).toBe(70);
     });
   });
+
+  describe('Event image upload & imageUrl', () => {
+    it('allows ADMIN to upload an image and returns imageUrl, forbids regular users', async () => {
+      const tinyPng = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64'
+      );
+
+      const forbiddenRes = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${userToken}`)
+        .attach('image', tinyPng, 'poster.png');
+      expect(forbiddenRes.status).toBe(403);
+
+      const okRes = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('image', tinyPng, 'poster.png');
+
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.imageUrl).toMatch(/^\/uploads\/.+\.png$/);
+
+      const createRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'IMG-1',
+          name: 'Visual Concert',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureDate(5),
+          ticketPrice: 799,
+          seatsAvailable: 100,
+          imageUrl: okRes.body.imageUrl,
+        });
+
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.event.imageUrl).toBe(okRes.body.imageUrl);
+    });
+
+    it('rejects non-image uploads with 400', async () => {
+      const res = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('image', Buffer.from('not an image'), 'test.txt');
+
+      expect(res.status).toBe(400);
+    });
+  });
 });

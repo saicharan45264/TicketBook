@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const eventService = require('../services/eventService');
+const AppError = require('../utils/AppError');
 
 const createEventSchema = z.object({
   eventCode: z.string().trim().min(1, 'Event code is required'),
@@ -9,6 +10,7 @@ const createEventSchema = z.object({
   dateTime: z.string().datetime({ offset: true }).or(z.string().min(1)),
   ticketPrice: z.number().nonnegative('Ticket price must be non-negative'),
   seatsAvailable: z.number().int().nonnegative('Seats available must be a non-negative integer'),
+  imageUrl: z.string().trim().optional().nullable(),
 });
 
 const updateEventSchema = createEventSchema.partial();
@@ -74,6 +76,15 @@ async function addSeats(req, res, next) {
   }
 }
 
+async function uploadImage(req, res, next) {
+  if (!req.file) {
+    return next(new AppError('Image file is required.', 400));
+  }
+  return res.status(200).json({
+    imageUrl: `/uploads/${req.file.filename}`,
+  });
+}
+
 module.exports = {
   createEvent,
   listUpcomingEvents,
@@ -81,4 +92,5 @@ module.exports = {
   updateEvent,
   deleteEvent,
   addSeats,
+  uploadImage,
 };
