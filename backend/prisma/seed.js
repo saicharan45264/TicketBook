@@ -35,7 +35,7 @@ async function main() {
       category: 'movie',
       dateTime: new Date('2026-12-18T10:30:00+05:30'),
       ticketPrice: 177,
-      seatsAvailable: 56,
+      seatsAvailable: 104,
       imageUrl: '/uploads/hyd-avengers-doomsday.jpg',
     },
     {

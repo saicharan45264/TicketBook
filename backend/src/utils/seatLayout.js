@@ -70,19 +70,19 @@ function generateSeatLayout(event) {
   let globalRowIdx = 0;
   let totalCapacity = 0;
 
-  // Cinema / Movie layout: Platinum (14 seats, ₹295) + Gold (60 seats, ₹177)
+  // Cinema / Movie layout: Platinum (20 seats, ₹295) + Gold (120 seats, ₹177)
   if ((event.category || '').toLowerCase() === 'movie') {
     const cinemaStands = [
       {
         id: 'PLATINUM',
         name: 'Platinum',
         price: 295,
-        totalSeats: 14,
+        totalSeats: 20,
         rows: [
           {
-            rowLabel: 'P',
-            seats: Array.from({ length: 14 }, (_, idx) => ({
-              id: `PLATINUM-P${idx + 1}`,
+            rowLabel: 'R',
+            seats: Array.from({ length: 20 }, (_, idx) => ({
+              id: `PLATINUM-R${idx + 1}`,
               label: `${idx + 1}`,
               standId: 'PLATINUM',
               standName: 'Platinum',
@@ -95,8 +95,8 @@ function generateSeatLayout(event) {
         id: 'GOLD',
         name: 'Gold',
         price: 177,
-        totalSeats: 60,
-        rows: ['M', 'N', 'O', 'Q'].map((rowLabel) => ({
+        totalSeats: 120,
+        rows: ['J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'].map((rowLabel) => ({
           rowLabel,
           seats: Array.from({ length: 15 }, (_, idx) => ({
             id: `GOLD-${rowLabel}${idx + 1}`,
@@ -111,9 +111,9 @@ function generateSeatLayout(event) {
 
     return {
       layoutType: 'cinema',
-      layoutName: '4K Laser Atmos Cinema Hall (74 Seats)',
+      layoutName: '4K Laser Atmos Cinema Hall (140 Seats)',
       stageLabel: 'SCREEN THIS WAY',
-      totalCapacity: 74,
+      totalCapacity: 140,
       stands: cinemaStands,
     };
   }
