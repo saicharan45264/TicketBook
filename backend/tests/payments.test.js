@@ -1,0 +1,145 @@
+const crypto = require('crypto');
+const request = require('supertest');
+const env = require('../src/config/env');
+
+const mockOrdersCreate = jest.fn();
+
+jest.mock('razorpay', () => {
+  return jest.fn().mockImplementation(() => ({
+    orders: {
+      create: mockOrdersCreate,
+    },
+  }));
+});
+
+const app = require('../src/app');
+const prisma = require('../src/db/prisma');
+const { resetDatabase, createTestUser } = require('./helpers');
+
+describe('Payments API (/api/payments - Razorpay INR)', () => {
+  let userToken;
+  let upcomingEvent;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    mockOrdersCreate.mockReset();
+
+    env.razorpayKeyId = 'rzp_test_123456';
+    env.razorpayKeySecret = 'rzp_secret_123456';
+
+    ({ token: userToken } = await createTestUser({
+      name: 'Priya Sharma',
+      email: 'priya@example.com',
+      role: 'USER',
+    }));
+
+    upcomingEvent = await prisma.event.create({
+      data: {
+        eventCode: 'RZP-1',
+        name: 'Indie Music Fest',
+        venue: 'Mumbai Dome',
+        category: 'concert',
+        dateTime: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+        ticketPrice: 499,
+        seatsAvailable: 10,
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  describe('POST /api/payments/create-order', () => {
+    it('creates a Razorpay INR order in paise for valid event and ticket count', async () => {
+      mockOrdersCreate.mockResolvedValue({
+        id: 'order_test_999',
+        amount: 99800,
+        currency: 'INR',
+      });
+
+      const res = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ eventId: upcomingEvent.id, tickets: 2 });
+
+      expect(res.status).toBe(200);
+      expect(mockOrdersCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 99800,
+          currency: 'INR',
+        })
+      );
+      expect(res.body).toMatchObject({
+        orderId: 'order_test_999',
+        amount: 99800,
+        currency: 'INR',
+        keyId: 'rzp_test_123456',
+      });
+    });
+
+    it('rejects order creation when tickets exceed seatsAvailable', async () => {
+      const res = await request(app)
+        .post('/api/payments/create-order')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ eventId: upcomingEvent.id, tickets: 25 });
+
+      expect(res.status).toBe(400);
+      expect(mockOrdersCreate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /api/payments/verify-and-book', () => {
+    it('verifies HMAC signature, books tickets, decrements seats, and saves Razorpay IDs', async () => {
+      const orderId = 'order_test_abc';
+      const paymentId = 'pay_test_xyz';
+      const signature = crypto
+        .createHmac('sha256', env.razorpayKeySecret)
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+
+      const res = await request(app)
+        .post('/api/payments/verify-and-book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventId: upcomingEvent.id,
+          tickets: 2,
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.booking).toMatchObject({
+        eventId: upcomingEvent.id,
+        tickets: 2,
+        totalPrice: 998,
+        status: 'CONFIRMED',
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+      });
+
+      const updatedEvent = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
+      expect(updatedEvent.seatsAvailable).toBe(8);
+    });
+
+    it('rejects invalid payment signature with 400 without changing seats', async () => {
+      const res = await request(app)
+        .post('/api/payments/verify-and-book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventId: upcomingEvent.id,
+          tickets: 2,
+          razorpay_order_id: 'order_test_abc',
+          razorpay_payment_id: 'pay_test_xyz',
+          razorpay_signature: 'invalid_signature',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/signature/i);
+
+      const unchanged = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
+      expect(unchanged.seatsAvailable).toBe(10);
+    });
+  });
+});

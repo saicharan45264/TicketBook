@@ -46,13 +46,15 @@ model Event {
 }
 
 model Booking {
-  id         String        @id @default(uuid())
-  userId     String        @map("user_id")
-  eventId    String        @map("event_id")
-  tickets    Int
-  totalPrice Float         @map("total_price")
-  bookedAt   DateTime      @default(now()) @map("booked_at")
-  status     BookingStatus @default(CONFIRMED)
+  id                String        @id @default(uuid())
+  userId            String        @map("user_id")
+  eventId           String        @map("event_id")
+  tickets           Int
+  totalPrice        Float         @map("total_price")
+  bookedAt          DateTime      @default(now()) @map("booked_at")
+  status            BookingStatus @default(CONFIRMED)
+  razorpayOrderId   String?       @map("razorpay_order_id")
+  razorpayPaymentId String?       @map("razorpay_payment_id")
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
