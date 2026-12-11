@@ -1,7 +1,7 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
 const { refundPayment } = require('../utils/razorpayClient');
-const { calculateSeatsPrice } = require('../utils/seatLayout');
+const { calculateSeatsPrice, generateSeatLayout, getPreOccupiedSeats } = require('../utils/seatLayout');
 
 function ensureEventHasNotStarted(event, message) {
   if (new Date(event.dateTime) <= new Date()) {
@@ -57,11 +57,16 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
     let totalPrice;
     if (seatNumbers.length > 0) {
       totalPrice = calculateSeatsPrice(event, seatNumbers);
+      const layout = generateSeatLayout(event);
+      const preOccupied = getPreOccupiedSeats(event, layout);
       const existingBookings = await tx.booking.findMany({
         where: { eventId, status: 'CONFIRMED' },
         select: { selectedSeats: true },
       });
-      const occupied = new Set(existingBookings.flatMap((b) => b.selectedSeats || []));
+      const occupied = new Set([
+        ...preOccupied,
+        ...existingBookings.flatMap((b) => b.selectedSeats || []),
+      ]);
       const conflict = seatNumbers.find((s) => occupied.has(s));
       if (conflict) {
         throw new AppError(`Seat "${conflict}" is already occupied.`, 409);

@@ -1,6 +1,6 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
-const { generateSeatLayout } = require('../utils/seatLayout');
+const { generateSeatLayout, getPreOccupiedSeats } = require('../utils/seatLayout');
 
 async function findEventOrFail(id) {
   const existing = await prisma.event.findUnique({ where: { id } });
@@ -58,7 +58,10 @@ async function getEventSeats(id) {
     select: { selectedSeats: true },
   });
 
-  const occupiedSeats = confirmedBookings.flatMap((b) => b.selectedSeats || []);
+  const bookedSeats = confirmedBookings.flatMap((b) => b.selectedSeats || []);
+  const preOccupied = getPreOccupiedSeats(event, layout);
+  const occupiedSeats = Array.from(new Set([...preOccupied, ...bookedSeats]));
+
   return { layout, occupiedSeats };
 }
 

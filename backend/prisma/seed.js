@@ -35,7 +35,7 @@ async function main() {
       category: 'concert',
       dateTime: new Date('2026-12-20T19:00:00+05:30'),
       ticketPrice: 499,
-      seatsAvailable: 150,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-drum-tao.jpg',
     },
     {
@@ -45,7 +45,7 @@ async function main() {
       category: 'concert',
       dateTime: new Date('2026-12-27T18:30:00+05:30'),
       ticketPrice: 999,
-      seatsAvailable: 200,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-mg-sreekumar.jpg',
     },
     {
@@ -55,7 +55,7 @@ async function main() {
       category: 'conference',
       dateTime: new Date('2026-12-18T10:00:00+05:30'),
       ticketPrice: 1499,
-      seatsAvailable: 300,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-indiajoy.jpg',
     },
     {
@@ -65,7 +65,7 @@ async function main() {
       category: 'sports',
       dateTime: new Date('2026-12-31T20:00:00+05:30'),
       ticketPrice: 1299,
-      seatsAvailable: 120,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-neon-soiree.jpg',
     },
     {
@@ -75,7 +75,7 @@ async function main() {
       category: 'concert',
       dateTime: new Date('2027-01-31T19:00:00+05:30'),
       ticketPrice: 2499,
-      seatsAvailable: 500,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-ar-rahman.jpg',
     },
     {
@@ -85,7 +85,7 @@ async function main() {
       category: 'theatre',
       dateTime: new Date('2026-12-22T20:00:00+05:30'),
       ticketPrice: 399,
-      seatsAvailable: 80,
+      seatsAvailable: 3700,
       imageUrl: '/uploads/hyd-rangbhoomi.jpg',
     },
   ];
@@ -99,6 +99,7 @@ async function main() {
         category: ev.category,
         dateTime: ev.dateTime,
         ticketPrice: ev.ticketPrice,
+        seatsAvailable: ev.seatsAvailable,
         imageUrl: ev.imageUrl,
       },
       create: ev,
