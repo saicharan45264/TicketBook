@@ -341,65 +341,188 @@ export default function SeatMap({
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
-            className={`relative h-[380px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/90 p-4 select-none ${
+            className={`relative h-[400px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/90 p-4 select-none ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
             <div
               style={{
                 transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-                transformOrigin: 'top center',
+                transformOrigin: 'center center',
               }}
-              className={`flex flex-col items-center gap-1 ${
+              className={`flex h-full w-full items-center justify-center ${
                 isDragging ? '' : 'transition-transform duration-300 ease-out'
               }`}
             >
-              {activeStand.rows.map((row) => {
-                const mid = Math.ceil(row.seats.length / 2);
-                const leftWing = row.seats.slice(0, mid);
-                const rightWing = row.seats.slice(mid);
+              {isCricketStadium ? (
+                /* CURVED ARC SEAT LAYOUT MATCHING THE STADIUM STAND SHAPE */
+                <svg
+                  viewBox="0 0 640 420"
+                  className="h-full w-full overflow-visible"
+                >
+                  {/* Pitch-facing inner curve */}
+                  <path
+                    d="M 190 365 A 220 220 0 0 1 450 365"
+                    fill="none"
+                    stroke="#84cc16"
+                    strokeOpacity="0.65"
+                    strokeWidth="3"
+                  />
+                  <text
+                    x="320"
+                    y="392"
+                    textAnchor="middle"
+                    fill="#bef264"
+                    fontSize="10"
+                    fontWeight="700"
+                    letterSpacing="0.2em"
+                  >
+                    ▲ PITCH / GROUND FACING ▲
+                  </text>
 
-                const renderSeat = (seat) => {
-                  const isOccupied = occupiedSet.has(seat.id);
-                  const isSelected = selectedSet.has(seat.id);
-                  const limitReached = !isSelected && selectedSeats.length >= maxSelectable;
+                  {activeStand.rows.map((row, rIdx) => {
+                    const cx = 320;
+                    const cy = 540;
+                    const r = 195 + rIdx * 16;
+                    const totalSpanDeg = 68;
+                    const halfAisleDeg = 1.6;
+                    const seatsCount = row.seats.length;
+                    const mid = Math.ceil(seatsCount / 2);
 
-                  return (
-                    <button
-                      key={seat.id}
-                      type="button"
-                      disabled={isOccupied || limitReached}
-                      onClick={() => handleSeatClick(seat)}
-                      title={`${seat.id} • ${activeStand.name} • ₹${seat.price}`}
-                      className={`h-3.5 w-3.5 shrink-0 rounded-[3px] border text-[6px] font-bold transition-transform duration-150 ${
-                        isOccupied
-                          ? 'cursor-not-allowed border-zinc-600 bg-zinc-700 text-zinc-500 opacity-60'
-                          : isSelected
-                          ? 'z-10 scale-125 border-violet-300 bg-violet-600 text-white ring-1 ring-violet-400'
-                          : limitReached
-                          ? 'cursor-not-allowed border-white/40 bg-white/60 text-zinc-700'
-                          : 'border-white/90 bg-white text-zinc-900 hover:z-10 hover:scale-125 hover:bg-violet-100'
-                      }`}
-                    >
-                      {zoom >= 1.5 ? seat.label : ''}
-                    </button>
-                  );
-                };
+                    return (
+                      <g key={row.rowLabel}>
+                        {row.seats.map((seat, cIdx) => {
+                          const isLeft = cIdx < mid;
+                          const halfCount = isLeft ? mid : seatsCount - mid;
+                          const localIdx = isLeft ? cIdx : cIdx - mid;
+                          const halfSpan = totalSpanDeg / 2 - halfAisleDeg;
+                          const angleDeg = isLeft
+                            ? -totalSpanDeg / 2 +
+                              (localIdx / Math.max(1, halfCount - 1)) * halfSpan
+                            : halfAisleDeg +
+                              (localIdx / Math.max(1, halfCount - 1)) * halfSpan;
 
-                return (
-                  <div key={row.rowLabel} className="flex items-center gap-1">
-                    <span className="w-6 shrink-0 text-right font-mono text-[8px] font-semibold text-zinc-500">
-                      {row.rowLabel}
-                    </span>
-                    <div className="flex items-center gap-0.5">{leftWing.map(renderSeat)}</div>
-                    <div className="w-3 shrink-0" aria-hidden="true" />
-                    <div className="flex items-center gap-0.5">{rightWing.map(renderSeat)}</div>
-                    <span className="w-6 shrink-0 text-left font-mono text-[8px] font-semibold text-zinc-500">
-                      {row.rowLabel}
-                    </span>
-                  </div>
-                );
-              })}
+                          const rad = ((angleDeg - 90) * Math.PI) / 180;
+                          const sx = cx + r * Math.cos(rad);
+                          const sy = cy + r * Math.sin(rad);
+
+                          const isOccupied = occupiedSet.has(seat.id);
+                          const isSelected = selectedSet.has(seat.id);
+                          const limitReached =
+                            !isSelected && selectedSeats.length >= maxSelectable;
+
+                          const fill = isOccupied
+                            ? '#3f3f46'
+                            : isSelected
+                            ? '#7c3aed'
+                            : '#ffffff';
+                          const stroke = isOccupied
+                            ? '#52525b'
+                            : isSelected
+                            ? '#ddd6fe'
+                            : '#e4e4e7';
+
+                          return (
+                            <g
+                              key={seat.id}
+                              transform={`translate(${sx.toFixed(1)}, ${sy.toFixed(
+                                1
+                              )}) rotate(${angleDeg.toFixed(1)})`}
+                              onClick={() => {
+                                if (!isOccupied && !limitReached) {
+                                  handleSeatClick(seat);
+                                }
+                              }}
+                              className={
+                                isOccupied || limitReached
+                                  ? 'cursor-not-allowed opacity-65'
+                                  : 'cursor-pointer'
+                              }
+                            >
+                              <title>
+                                {`${seat.id} • ${activeStand.name} • ₹${seat.price}`}
+                              </title>
+                              <rect
+                                x="-5.5"
+                                y="-5.5"
+                                width="11"
+                                height="11"
+                                rx="2.5"
+                                fill={fill}
+                                stroke={stroke}
+                                strokeWidth={isSelected ? 1.8 : 1}
+                              />
+                              {zoom >= 1.5 && (
+                                <text
+                                  x="0"
+                                  y="0.5"
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  fill={isOccupied ? '#a1a1aa' : isSelected ? '#ffffff' : '#18181b'}
+                                  fontSize="4.2"
+                                  fontWeight="700"
+                                  className="pointer-events-none"
+                                >
+                                  {seat.label}
+                                </text>
+                              )}
+                            </g>
+                          );
+                        })}
+                      </g>
+                    );
+                  })}
+                </svg>
+              ) : (
+                <div className="flex flex-col items-center gap-1">
+                  {activeStand.rows.map((row) => {
+                    const mid = Math.ceil(row.seats.length / 2);
+                    const leftWing = row.seats.slice(0, mid);
+                    const rightWing = row.seats.slice(mid);
+
+                    const renderSeat = (seat) => {
+                      const isOccupied = occupiedSet.has(seat.id);
+                      const isSelected = selectedSet.has(seat.id);
+                      const limitReached = !isSelected && selectedSeats.length >= maxSelectable;
+
+                      return (
+                        <button
+                          key={seat.id}
+                          type="button"
+                          disabled={isOccupied || limitReached}
+                          onClick={() => handleSeatClick(seat)}
+                          title={`${seat.id} • ${activeStand.name} • ₹${seat.price}`}
+                          className={`h-3.5 w-3.5 shrink-0 rounded-[3px] border text-[6px] font-bold transition-transform duration-150 ${
+                            isOccupied
+                              ? 'cursor-not-allowed border-zinc-600 bg-zinc-700 text-zinc-500 opacity-60'
+                              : isSelected
+                              ? 'z-10 scale-125 border-violet-300 bg-violet-600 text-white ring-1 ring-violet-400'
+                              : limitReached
+                              ? 'cursor-not-allowed border-white/40 bg-white/60 text-zinc-700'
+                              : 'border-white/90 bg-white text-zinc-900 hover:z-10 hover:scale-125 hover:bg-violet-100'
+                          }`}
+                        >
+                          {zoom >= 1.5 ? seat.label : ''}
+                        </button>
+                      );
+                    };
+
+                    return (
+                      <div key={row.rowLabel} className="flex items-center gap-1">
+                        <span className="w-6 shrink-0 text-right font-mono text-[8px] font-semibold text-zinc-500">
+                          {row.rowLabel}
+                        </span>
+                        <div className="flex items-center gap-0.5">{leftWing.map(renderSeat)}</div>
+                        <div className="w-3 shrink-0" aria-hidden="true" />
+                        <div className="flex items-center gap-0.5">{rightWing.map(renderSeat)}</div>
+                        <span className="w-6 shrink-0 text-left font-mono text-[8px] font-semibold text-zinc-500">
+                          {row.rowLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>

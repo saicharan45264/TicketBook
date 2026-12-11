@@ -24,145 +24,169 @@ function describeArcSector(cx, cy, rInner, rOuter, startAngle, endAngle) {
   ].join(' ');
 }
 
+function describeTextArc(cx, cy, r, startAngle, endAngle, flip = false) {
+  const s = polarToCartesian(cx, cy, r, startAngle);
+  const e = polarToCartesian(cx, cy, r, endAngle);
+  const largeArc = Math.abs(endAngle - startAngle) <= 180 ? '0' : '1';
+  if (flip) {
+    // Counter-clockwise so bottom-half text reads left-to-right upright
+    return `M ${e.x.toFixed(2)} ${e.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${s.x.toFixed(2)} ${s.y.toFixed(2)}`;
+  }
+  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+}
+
 const STADIUM_SECTORS = [
   // EAST STAND (TOP: -52° to 24°)
   {
     standId: 'ESG',
-    label: 'EAST STAND\nGROUND FLOOR',
+    lines: ['EAST STAND', 'GROUND FLOOR'],
     rIn: 92,
     rOut: 142,
     start: -52,
     end: 24,
     fill: '#93c5fd',
     textFill: '#0f172a',
+    flipText: false,
   },
   {
     standId: 'ES1',
-    label: 'EAST STAND\nFIRST FLOOR',
+    lines: ['EAST STAND', 'FIRST FLOOR'],
     rIn: 145,
     rOut: 205,
     start: -52,
     end: 24,
     fill: '#38bdf8',
     textFill: '#0f172a',
+    flipText: false,
   },
 
   // SOUTH PAVILION EAST (UPPER RIGHT: 28° to 88°)
   {
     standId: 'SPG',
-    label: 'SOUTH PAV. EAST\nGR. FLR',
+    lines: ['SOUTH PAV. EAST', 'GR. FLR'],
     rIn: 92,
     rOut: 122,
     start: 28,
     end: 88,
     fill: '#d946ef',
     textFill: '#ffffff',
+    flipText: false,
   },
   {
     standId: 'SP1',
-    label: 'SOUTH PAV. EAST\nFIRST FLR',
+    lines: ['SOUTH PAV. EAST', 'FIRST FLR'],
     rIn: 125,
     rOut: 162,
     start: 28,
     end: 88,
     fill: '#fbcfe8',
     textFill: '#0f172a',
+    flipText: false,
   },
   {
     standId: 'SPT',
-    label: 'SOUTH PAVILION\nEAST TERRACE',
+    lines: ['SOUTH PAVILION', 'EAST TERRACE'],
     rIn: 165,
     rOut: 205,
     start: 28,
     end: 88,
     fill: '#fb7185',
     textFill: '#0f172a',
+    flipText: false,
   },
 
   // SOUTH PAVILION WEST (LOWER RIGHT: 92° to 152°)
   {
     standId: 'SPG',
-    label: 'SOUTH PAV. WEST\nGR. FLR',
+    lines: ['SOUTH PAV. WEST', 'GR. FLR'],
     rIn: 92,
     rOut: 122,
     start: 92,
     end: 152,
     fill: '#d946ef',
     textFill: '#ffffff',
+    flipText: true,
   },
   {
     standId: 'SP1',
-    label: 'SOUTH PAV. WEST\nFIRST FLR',
+    lines: ['SOUTH PAV. WEST', 'FIRST FLR'],
     rIn: 125,
     rOut: 162,
     start: 92,
     end: 152,
     fill: '#fbcfe8',
     textFill: '#0f172a',
+    flipText: true,
   },
   {
     standId: 'SPT',
-    label: 'SOUTH PAVILION\nWEST TERRACE',
+    lines: ['SOUTH PAVILION', 'WEST TERRACE'],
     rIn: 165,
     rOut: 205,
     start: 92,
     end: 152,
     fill: '#fb7185',
     textFill: '#0f172a',
+    flipText: true,
   },
 
   // WEST STAND (BOTTOM: 156° to 232°)
   {
     standId: 'WSG',
-    label: 'WEST STAND\nGROUND FLOOR',
+    lines: ['WEST STAND', 'GROUND FLOOR'],
     rIn: 92,
     rOut: 142,
     start: 156,
     end: 232,
     fill: '#c4b5fd',
     textFill: '#0f172a',
+    flipText: true,
   },
   {
     standId: 'WS1',
-    label: 'WEST STAND\nFIRST FLOOR',
+    lines: ['WEST STAND', 'FIRST FLOOR'],
     rIn: 145,
     rOut: 205,
     start: 156,
     end: 232,
     fill: '#8b5cf6',
     textFill: '#ffffff',
+    flipText: true,
   },
 
   // NORTH PAVILION (LEFT: 236° to 304°)
   {
     standId: 'NPG',
-    label: 'NORTH PAVILION\nGR. FLR',
+    lines: ['NORTH PAVILION', 'GR. FLR'],
     rIn: 92,
     rOut: 124,
     start: 236,
     end: 304,
     fill: '#fef08a',
     textFill: '#0f172a',
+    flipText: false,
   },
   {
     standId: 'NP1',
-    label: 'NORTH PAVILION\nFIRST FLOOR',
+    lines: ['NORTH PAVILION', 'FIRST FLOOR'],
     rIn: 127,
     rOut: 164,
     start: 236,
     end: 304,
     fill: '#fde047',
     textFill: '#0f172a',
+    flipText: false,
   },
   {
     standId: 'NPT',
-    label: 'NORTH PAVILION\nTERRACE',
+    lines: ['NORTH PAVILION', 'TERRACE'],
     rIn: 167,
     rOut: 205,
     start: 236,
     end: 304,
     fill: '#eab308',
     textFill: '#0f172a',
+    flipText: false,
   },
 ];
 
@@ -219,6 +243,29 @@ export default function CricketStadiumSvg({ stands, getStandStats, onSelectStand
 
       <div className="mx-auto max-w-[540px]">
         <svg viewBox="0 0 520 520" className="h-auto w-full select-none">
+          <defs>
+            {STADIUM_SECTORS.map((sec, idx) => {
+              const midR = (sec.rIn + sec.rOut) / 2;
+              const offset = sec.flipText ? -4.5 : 4.5;
+              return sec.lines.map((_, lIdx) => {
+                const r =
+                  sec.lines.length === 1
+                    ? midR
+                    : lIdx === 0
+                    ? midR + offset
+                    : midR - offset;
+                return (
+                  <path
+                    key={`arc-${idx}-${lIdx}`}
+                    id={`stadium-text-arc-${idx}-${lIdx}`}
+                    d={describeTextArc(cx, cy, r, sec.start + 3, sec.end - 3, sec.flipText)}
+                    fill="none"
+                  />
+                );
+              });
+            })}
+          </defs>
+
           {/* Outer Perimeter Labels */}
           <text
             x="260"
@@ -266,14 +313,12 @@ export default function CricketStadiumSvg({ stands, getStandStats, onSelectStand
             strokeDasharray="4 4"
           />
 
-          {/* Interactive Stand Sectors */}
+          {/* Interactive Stand Sectors with Curved Text */}
           {STADIUM_SECTORS.map((sec, idx) => {
             const d = describeArcSector(cx, cy, sec.rIn, sec.rOut, sec.start, sec.end);
-            const midAngle = (sec.start + sec.end) / 2;
-            const midR = (sec.rIn + sec.rOut) / 2;
-            const labelPos = polarToCartesian(cx, cy, midR, midAngle);
             const isHovered = hoveredStandId === sec.standId;
-            const lines = sec.label.split('\n');
+            const ringThickness = sec.rOut - sec.rIn;
+            const fontSize = ringThickness < 34 ? '5.4px' : '6.5px';
 
             return (
               <g
@@ -286,28 +331,29 @@ export default function CricketStadiumSvg({ stands, getStandStats, onSelectStand
                 <path
                   d={d}
                   fill={sec.fill}
-                  fillOpacity={isHovered ? 1 : 0.88}
+                  fillOpacity={isHovered ? 1 : 0.9}
                   stroke={isHovered ? '#ffffff' : '#09090b'}
                   strokeWidth={isHovered ? 2.5 : 1.5}
                 />
-                <text
-                  x={labelPos.x}
-                  y={labelPos.y - (lines.length > 1 ? 3 : 0)}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fill={sec.textFill}
-                  className="pointer-events-none text-[6.5px] font-extrabold tracking-tight"
-                >
-                  {lines.map((line, lIdx) => (
-                    <tspan
-                      key={line}
-                      x={labelPos.x}
-                      dy={lIdx === 0 ? 0 : 8}
+                {sec.lines.map((line, lIdx) => (
+                  <text
+                    key={`${idx}-${lIdx}`}
+                    fill={sec.textFill}
+                    fontSize={fontSize}
+                    fontWeight="800"
+                    letterSpacing="0.04em"
+                    className="pointer-events-none"
+                  >
+                    <textPath
+                      href={`#stadium-text-arc-${idx}-${lIdx}`}
+                      startOffset="50%"
+                      textAnchor="middle"
+                      dominantBaseline="central"
                     >
                       {line}
-                    </tspan>
-                  ))}
-                </text>
+                    </textPath>
+                  </text>
+                ))}
               </g>
             );
           })}
@@ -318,7 +364,7 @@ export default function CricketStadiumSvg({ stands, getStandStats, onSelectStand
             cy={cy}
             r={82}
             fill="#84cc16"
-            fillOpacity="0.88"
+            fillOpacity="0.9"
             stroke="#bef264"
             strokeWidth="2"
           />
