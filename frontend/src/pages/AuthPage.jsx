@@ -31,19 +31,6 @@ export default function AuthPage({ initialMode = 'login' }) {
     }
   }
 
-  async function quickLogin(demoEmail, demoPassword) {
-    setError('');
-    setLoading(true);
-    try {
-      const loggedInUser = await login({ email: demoEmail, password: demoPassword });
-      navigate(loggedInUser?.role === 'ADMIN' ? '/admin' : '/');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
     <div className="flex min-h-[calc(100vh-4.5rem)] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900/90 p-8 shadow-2xl shadow-black/50">
@@ -116,7 +103,7 @@ export default function AuthPage({ initialMode = 'login' }) {
               Email
             </label>
             <input
-              type="email"
+              type={mode === 'login' ? 'text' : 'email'}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -132,7 +119,7 @@ export default function AuthPage({ initialMode = 'login' }) {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={mode === 'register' ? 6 : 1}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -148,28 +135,6 @@ export default function AuthPage({ initialMode = 'login' }) {
             {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
-
-        <div className="mt-6 border-t border-zinc-800 pt-5">
-          <p className="mb-2.5 text-center text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
-            Quick Demo Sign-In
-          </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => quickLogin('user@ticketbox.dev', 'User123!')}
-              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
-            >
-              Demo User
-            </button>
-            <button
-              type="button"
-              onClick={() => quickLogin('admin@ticketbox.dev', 'Admin123!')}
-              className="rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-300 transition hover:bg-violet-500/20"
-            >
-              Demo Admin
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );
