@@ -186,6 +186,7 @@ export default function AdminPage() {
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-violet-500 focus:outline-none"
             >
+              <option value="movie">Movie</option>
               <option value="concert">Concert</option>
               <option value="conference">Conference</option>
               <option value="sports">Sports</option>

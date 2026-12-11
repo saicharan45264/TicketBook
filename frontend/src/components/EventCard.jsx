@@ -6,6 +6,7 @@ const CATEGORY_GRADIENTS = {
   conference: 'from-sky-600/80 via-indigo-600/60 to-zinc-900',
   sports: 'from-emerald-600/80 via-teal-600/60 to-zinc-900',
   theatre: 'from-amber-600/80 via-rose-600/60 to-zinc-900',
+  movie: 'from-rose-600/80 via-violet-600/60 to-zinc-900',
 };
 
 const CATEGORY_PILLS = {
@@ -13,6 +14,7 @@ const CATEGORY_PILLS = {
   conference: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
   sports: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
   theatre: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+  movie: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
 };
 
 export default function EventCard({ event }) {

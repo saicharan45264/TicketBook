@@ -45,6 +45,7 @@ export default function SeatMap({
   const selectedSet = new Set(selectedSeats);
   const activeStand = layout.stands.find((s) => s.id === activeStandId) || null;
   const isCricketStadium = layout.layoutType === 'cricket_stadium';
+  const isCinemaLayout = layout.layoutType === 'cinema';
 
   function getStandStats(stand) {
     const gridTotal = stand.rows.reduce((s, r) => s + r.seats.length, 0);
@@ -132,11 +133,17 @@ export default function SeatMap({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-white">
-            {activeStand ? activeStand.name : 'Interactive Hall Blueprint'}
+            {activeStand
+              ? activeStand.name
+              : isCinemaLayout
+              ? 'Select Cinema Seats'
+              : 'Interactive Hall Blueprint'}
           </h2>
           <p className="text-xs text-zinc-400">
             {activeStand
               ? `₹${activeStand.price.toFixed(2)} per seat • Scroll or use + / - to zoom, drag to pan`
+              : isCinemaLayout
+              ? `${layout.layoutName} • Platinum (₹295) & Gold (₹177)`
               : `${layout.layoutName} • Tap any stand zone to zoom into its seats`}
           </p>
         </div>
@@ -158,7 +165,7 @@ export default function SeatMap({
       </div>
 
       {/* ARCHITECTURAL STAGE / PITCH */}
-      {!isCricketStadium && (
+      {!isCricketStadium && !isCinemaLayout && (
         <div className="relative mb-6 flex flex-col items-center">
           <div className="flex h-14 w-3/4 items-center justify-center rounded-b-[48px] border border-violet-500/30 bg-gradient-to-b from-violet-600/30 via-fuchsia-600/15 to-zinc-950/90 shadow-[0_12px_35px_rgba(139,92,246,0.25)]">
             <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-violet-200">
@@ -173,7 +180,88 @@ export default function SeatMap({
         </div>
       )}
 
-      {!activeStand && isCricketStadium ? (
+      {!activeStand && isCinemaLayout ? (
+        /* CINEMA AUDITORIUM LAYOUT: PLATINUM (14, ₹295) + GOLD (60, ₹177) + SCREEN AT BOTTOM */
+        <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-4 sm:p-6">
+          <div className="space-y-6 overflow-x-auto">
+            {layout.stands.map((stand) => (
+              <div key={stand.id} className="space-y-2">
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+                    {stand.name}{' '}
+                    <span className="font-normal text-zinc-500">({stand.totalSeats} seats)</span>
+                  </span>
+                  <span className="text-xs font-extrabold text-violet-300">
+                    ₹{stand.price.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {stand.rows.map((row) => {
+                    const hasRightAisle = row.seats.length === 15;
+                    const mainSeats = hasRightAisle ? row.seats.slice(0, 13) : row.seats;
+                    const rightWingSeats = hasRightAisle ? row.seats.slice(13) : [];
+
+                    const renderCinemaSeat = (seat) => {
+                      const isOccupied = occupiedSet.has(seat.id);
+                      const isSelected = selectedSet.has(seat.id);
+                      const limitReached = !isSelected && selectedSeats.length >= maxSelectable;
+
+                      return (
+                        <button
+                          key={seat.id}
+                          type="button"
+                          disabled={isOccupied || limitReached}
+                          onClick={() => onToggleSeat(seat)}
+                          title={`${seat.id} • ${stand.name} • ₹${seat.price}`}
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-[11px] font-bold transition ${
+                            isOccupied
+                              ? 'cursor-not-allowed border-zinc-700 bg-zinc-800 text-zinc-500'
+                              : isSelected
+                              ? 'border-violet-300 bg-violet-600 text-white shadow-md shadow-violet-600/30'
+                              : limitReached
+                              ? 'cursor-not-allowed border-white/40 bg-white/60 text-zinc-700'
+                              : 'border-white/90 bg-white text-zinc-900 hover:bg-violet-100'
+                          }`}
+                        >
+                          {isOccupied ? '×' : seat.label}
+                        </button>
+                      );
+                    };
+
+                    return (
+                      <div key={row.rowLabel} className="flex items-center justify-center gap-2">
+                        <span className="w-6 shrink-0 text-right font-mono text-xs font-bold text-zinc-500">
+                          {row.rowLabel}-
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {mainSeats.map(renderCinemaSeat)}
+                        </div>
+                        {hasRightAisle && (
+                          <>
+                            <div className="w-6 shrink-0" aria-hidden="true" />
+                            <div className="flex items-center gap-1.5">
+                              {rightWingSeats.map(renderCinemaSeat)}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* CURVED PURPLE SCREEN AT BOTTOM (MATCHING CINEMA SCREENSHOT) */}
+          <div className="mt-8 flex flex-col items-center">
+            <div className="h-3 w-3/5 rounded-t-[100%] border-t-4 border-violet-400 bg-gradient-to-b from-violet-500/40 to-transparent shadow-[0_-8px_24px_rgba(139,92,246,0.4)]" />
+            <span className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.28em] text-violet-300">
+              SCREEN THIS WAY
+            </span>
+          </div>
+        </div>
+      ) : !activeStand && isCricketStadium ? (
         <CricketStadiumSvg
           stands={layout.stands}
           getStandStats={getStandStats}

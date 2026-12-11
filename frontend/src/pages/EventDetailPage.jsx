@@ -41,6 +41,11 @@ const ORGANIZER_BY_CATEGORY = {
     email: 'stage@rangbhoomi.in',
     about: 'Supporting independent theatre, stand-up comedy specials, and intimate cultural evenings.',
   },
+  movie: {
+    name: 'AMB / SVC Cinemas 4K Laser Atmos',
+    email: 'boxoffice@svccinemas.in',
+    about: '4K Laser Projection & Dolby Atmos cinema halls with Platinum recliner and Gold seating.',
+  },
 };
 
 const FAQS = [

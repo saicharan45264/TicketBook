@@ -15,6 +15,7 @@ const INITIAL_FILTERS = {
 
 const QUICK_CATEGORIES = [
   { label: 'All Events', value: '' },
+  { label: 'Movies', value: 'movie' },
   { label: 'Concerts', value: 'concert' },
   { label: 'Conferences', value: 'conference' },
   { label: 'Sports', value: 'sports' },
@@ -135,6 +136,7 @@ export default function EventsDashboard() {
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-violet-500 focus:outline-none"
           >
             <option value="">All Categories</option>
+            <option value="movie">Movie</option>
             <option value="concert">Concert</option>
             <option value="conference">Conference</option>
             <option value="sports">Sports</option>

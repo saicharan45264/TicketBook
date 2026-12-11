@@ -29,6 +29,16 @@ async function main() {
 
   const hyderabadEvents = [
     {
+      eventCode: 'MOV-AVENGERS-2026',
+      name: 'Avengers: Doomsday (4K Laser Atmos 3D)',
+      venue: 'AMB Cinemas 4K Laser Atmos, Gachibowli, Hyderabad',
+      category: 'movie',
+      dateTime: new Date('2026-12-18T10:30:00+05:30'),
+      ticketPrice: 177,
+      seatsAvailable: 56,
+      imageUrl: '/uploads/hyd-avengers-doomsday.jpg',
+    },
+    {
       eventCode: 'IND-ZIM-ODI-2027',
       name: 'India vs Zimbabwe ODI',
       venue: 'Rajiv Gandhi International Cricket Stadium, Uppal, Hyderabad',
