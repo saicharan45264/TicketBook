@@ -137,8 +137,18 @@ export default function EventDetailPage() {
     });
   }
 
-  const organizer =
-    ORGANIZER_BY_CATEGORY[event.category?.toLowerCase()] || ORGANIZER_BY_CATEGORY.concert;
+  const isCricketMatch =
+    (event.eventCode || '').toUpperCase().includes('IND-ZIM') ||
+    (event.venue || '').toLowerCase().includes('rajiv gandhi');
+
+  const organizer = isCricketMatch
+    ? {
+        name: 'Hyderabad Cricket Association (Rajiv Gandhi Intl Stadium)',
+        email: 'tickets@hyderabadcricket.in',
+        about:
+          'Official host of international ODI cricket fixtures at Rajiv Gandhi International Cricket Stadium, Uppal, Hyderabad (45,000 capacity).',
+      }
+    : ORGANIZER_BY_CATEGORY[event.category?.toLowerCase()] || ORGANIZER_BY_CATEGORY.concert;
   const mapQuery = encodeURIComponent(event.venue);
 
   async function completeDirectBooking(seatIds) {
@@ -324,8 +334,14 @@ export default function EventDetailPage() {
             </h2>
             <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
-                <p className="text-xs uppercase tracking-wider text-zinc-500">Doors Open</p>
-                <p className="mt-1 font-semibold text-zinc-200">45 mins before showtime</p>
+                <p className="text-xs uppercase tracking-wider text-zinc-500">
+                  {isCricketMatch ? 'Gates Open' : 'Doors Open'}
+                </p>
+                <p className="mt-1 font-semibold text-zinc-200">
+                  {isCricketMatch
+                    ? '9:00 AM IST (Match starts at 1:00 PM)'
+                    : '45 mins before showtime'}
+                </p>
               </div>
               <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
                 <p className="text-xs uppercase tracking-wider text-zinc-500">Ticket Limit</p>

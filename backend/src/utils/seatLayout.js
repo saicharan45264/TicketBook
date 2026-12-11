@@ -70,6 +70,66 @@ function generateSeatLayout(event) {
   let globalRowIdx = 0;
   let totalCapacity = 0;
 
+  // Special 45,000-capacity Rajiv Gandhi International Cricket Stadium layout
+  const isCricketStadium =
+    (event.eventCode || '').toUpperCase().includes('IND-ZIM') ||
+    (event.venue || '').toLowerCase().includes('rajiv gandhi');
+
+  if (isCricketStadium) {
+    const stadiumStands = [
+      { id: 'NPG', name: 'North Pavilion Ground Floor', wing: 'north', tier: 'ground', gates: 'Gates 6 & 7', price: 4500, totalSeats: 3000, rowCount: 14, cols: 26 },
+      { id: 'NP1', name: 'North Pavilion First Floor', wing: 'north', tier: 'first', gates: 'Gates 6 & 7', price: 3000, totalSeats: 3500, rowCount: 14, cols: 26 },
+      { id: 'NPT', name: 'North Pavilion Terrace', wing: 'north', tier: 'terrace', gates: 'Gates 6 & 7', price: 1500, totalSeats: 4500, rowCount: 16, cols: 28 },
+      { id: 'ESG', name: 'East Stand Ground Floor', wing: 'east', tier: 'ground', gates: 'Gates 3, 4 & 5', price: 2500, totalSeats: 4500, rowCount: 16, cols: 28 },
+      { id: 'ES1', name: 'East Stand First Floor', wing: 'east', tier: 'first', gates: 'Gates 3, 4 & 5', price: 1200, totalSeats: 6500, rowCount: 18, cols: 30 },
+      { id: 'SPG', name: 'South Pavilion Ground Floor', wing: 'south', tier: 'ground', gates: 'Gates 1, 2 & 11', price: 4500, totalSeats: 3000, rowCount: 14, cols: 26 },
+      { id: 'SP1', name: 'South Pavilion First Floor', wing: 'south', tier: 'first', gates: 'Gates 1, 2 & 11', price: 3000, totalSeats: 3500, rowCount: 14, cols: 26 },
+      { id: 'SPT', name: 'South Pavilion Terrace', wing: 'south', tier: 'terrace', gates: 'Gates 1, 2 & 11', price: 1500, totalSeats: 5500, rowCount: 16, cols: 28 },
+      { id: 'WSG', name: 'West Stand Ground Floor', wing: 'west', tier: 'ground', gates: 'Gates 8 & 9', price: 2500, totalSeats: 4500, rowCount: 16, cols: 28 },
+      { id: 'WS1', name: 'West Stand First Floor', wing: 'west', tier: 'first', gates: 'Gates 8 & 9', price: 1200, totalSeats: 6500, rowCount: 18, cols: 30 },
+    ];
+
+    const stands = stadiumStands.map((stand) => {
+      const rows = Array.from({ length: stand.rowCount }, (_, rIdx) => {
+        const rowLabel = makeRowLabel(rIdx);
+        return {
+          rowLabel,
+          seats: Array.from({ length: stand.cols }, (_, idx) => {
+            const seatNum = idx + 1;
+            return {
+              id: `${stand.id}-${rowLabel}${seatNum}`,
+              label: `${rowLabel}${seatNum}`,
+              standId: stand.id,
+              standName: stand.name,
+              price: stand.price,
+            };
+          }),
+        };
+      });
+
+      totalCapacity += stand.totalSeats;
+
+      return {
+        id: stand.id,
+        name: stand.name,
+        wing: stand.wing,
+        tier: stand.tier,
+        gates: stand.gates,
+        price: stand.price,
+        totalSeats: stand.totalSeats,
+        rows,
+      };
+    });
+
+    return {
+      layoutType: 'cricket_stadium',
+      layoutName: 'Rajiv Gandhi Intl Cricket Stadium (45,000 Capacity)',
+      stageLabel: 'CRICKET PITCH',
+      totalCapacity,
+      stands,
+    };
+  }
+
   const stands = template.stands.map((stand, standIdx) => {
     const price = Math.round(event.ticketPrice * stand.multiplier);
     const cols = standIdx === 0 ? stand.cols : Math.max(40, stand.cols - colOffset);

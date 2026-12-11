@@ -29,6 +29,16 @@ async function main() {
 
   const hyderabadEvents = [
     {
+      eventCode: 'IND-ZIM-ODI-2027',
+      name: 'India vs Zimbabwe ODI',
+      venue: 'Rajiv Gandhi International Cricket Stadium, Uppal, Hyderabad',
+      category: 'sports',
+      dateTime: new Date('2027-06-03T13:00:00+05:30'),
+      ticketPrice: 1200,
+      seatsAvailable: 33300,
+      imageUrl: '/uploads/hyd-ind-zim-odi.jpg',
+    },
+    {
       eventCode: 'HYD-DRUM-2026',
       name: 'Drum Tao India Tour 2026',
       venue: 'Sarath City Capital Mall, Kondapur, Hyderabad',

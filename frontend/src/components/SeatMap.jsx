@@ -43,6 +43,31 @@ export default function SeatMap({
   const occupiedSet = new Set(occupiedSeats);
   const selectedSet = new Set(selectedSeats);
   const activeStand = layout.stands.find((s) => s.id === activeStandId) || null;
+  const isCricketStadium = layout.layoutType === 'cricket_stadium';
+
+  function getStandStats(stand) {
+    const gridTotal = stand.rows.reduce((s, r) => s + r.seats.length, 0);
+    let gridOccupied = 0;
+    for (const row of stand.rows) {
+      for (const seat of row.seats) {
+        if (occupiedSet.has(seat.id)) gridOccupied += 1;
+      }
+    }
+    const totalInStand = stand.totalSeats || gridTotal;
+    const occupancyRatio = gridTotal > 0 ? gridOccupied / gridTotal : 0;
+    const occupiedInStand = Math.round(totalInStand * occupancyRatio);
+    const availableInStand = Math.max(0, totalInStand - occupiedInStand);
+    const selectedInStand = stand.rows
+      .flatMap((r) => r.seats)
+      .filter((s) => selectedSet.has(s.id)).length;
+    return {
+      totalInStand,
+      occupiedInStand,
+      availableInStand,
+      occupancyPct: Math.round(occupancyRatio * 100),
+      selectedInStand,
+    };
+  }
 
   function clampZoom(val) {
     return Math.min(2.8, Math.max(0.6, Number(val.toFixed(2))));
@@ -131,21 +156,182 @@ export default function SeatMap({
         </div>
       </div>
 
-      {/* ARCHITECTURAL STAGE */}
-      <div className="relative mb-6 flex flex-col items-center">
-        <div className="h-14 w-3/4 rounded-b-[48px] border border-violet-500/30 bg-gradient-to-b from-violet-600/30 via-fuchsia-600/15 to-zinc-950/90 shadow-[0_12px_35px_rgba(139,92,246,0.25)] flex items-center justify-center">
-          <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-violet-200">
-            <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
-            {layout.stageLabel}
-            <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
+      {/* ARCHITECTURAL STAGE / PITCH */}
+      {!isCricketStadium && (
+        <div className="relative mb-6 flex flex-col items-center">
+          <div className="flex h-14 w-3/4 items-center justify-center rounded-b-[48px] border border-violet-500/30 bg-gradient-to-b from-violet-600/30 via-fuchsia-600/15 to-zinc-950/90 shadow-[0_12px_35px_rgba(139,92,246,0.25)]">
+            <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-violet-200">
+              <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
+              {layout.stageLabel}
+              <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />
+            </span>
+          </div>
+          <span className="mt-1.5 text-[10px] font-medium uppercase tracking-widest text-zinc-500">
+            All eyes this way
           </span>
         </div>
-        <span className="mt-1.5 text-[10px] font-medium uppercase tracking-widest text-zinc-500">
-          All eyes this way
-        </span>
-      </div>
+      )}
 
-      {!activeStand ? (
+      {!activeStand && isCricketStadium ? (
+        /* RAJIV GANDHI INTL CRICKET STADIUM 4-WING CIRCULAR BLUEPRINT */
+        <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span>Parking: Outside Gate No. 6 & 7</span>
+            <span>45,000 Stadium Capacity • Click any stand to select seats</span>
+            <span>Parking: Survey of India / Uppal Rd</span>
+          </div>
+
+          {/* EAST STAND (TOP) */}
+          <div className="mx-auto mb-3 max-w-2xl space-y-1.5">
+            {['ES1', 'ESG'].map((standId, i) => {
+              const stand = layout.stands.find((s) => s.id === standId);
+              if (!stand) return null;
+              const stats = getStandStats(stand);
+              return (
+                <button
+                  key={stand.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveStandId(stand.id);
+                    handleResetView();
+                  }}
+                  className={`flex w-full items-center justify-between rounded-t-2xl border px-4 py-2.5 text-left transition hover:scale-[1.01] ${
+                    i === 0
+                      ? 'border-sky-400/50 bg-sky-600/25 hover:bg-sky-600/35'
+                      : 'mx-auto w-[92%] border-sky-300/50 bg-sky-400/20 hover:bg-sky-400/30'
+                  }`}
+                >
+                  <div>
+                    <p className="text-xs font-bold text-white sm:text-sm">
+                      {stand.name}{' '}
+                      <span className="text-[10px] font-normal text-sky-200">({stand.gates})</span>
+                    </p>
+                    <p className="text-[11px] text-zinc-300">
+                      {stats.availableInStand.toLocaleString()} avail / {stats.occupiedInStand.toLocaleString()} booked
+                    </p>
+                  </div>
+                  <span className="text-sm font-extrabold text-sky-200">₹{stand.price}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* MIDDLE ROW: NORTH PAVILION (LEFT) + PITCH (CENTER) + SOUTH PAVILION (RIGHT) */}
+          <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
+            {/* NORTH PAVILION (LEFT) */}
+            <div className="space-y-1.5 lg:col-span-4">
+              {['NPT', 'NP1', 'NPG'].map((standId, i) => {
+                const stand = layout.stands.find((s) => s.id === standId);
+                if (!stand) return null;
+                const stats = getStandStats(stand);
+                const bg =
+                  i === 0
+                    ? 'border-amber-400/50 bg-amber-500/25 hover:bg-amber-500/35'
+                    : i === 1
+                    ? 'border-yellow-400/50 bg-yellow-500/20 hover:bg-yellow-500/30'
+                    : 'border-amber-300/60 bg-amber-400/20 hover:bg-amber-400/30';
+                return (
+                  <button
+                    key={stand.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveStandId(stand.id);
+                      handleResetView();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition hover:scale-[1.01] ${bg}`}
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-white">{stand.name}</p>
+                      <p className="text-[10px] text-zinc-300">
+                        {stats.availableInStand.toLocaleString()} avail • {stand.gates}
+                      </p>
+                    </div>
+                    <span className="text-xs font-extrabold text-amber-200">₹{stand.price}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* GREEN CRICKET PITCH (CENTER) */}
+            <div className="flex flex-col items-center justify-center lg:col-span-4">
+              <div className="flex h-36 w-full max-w-[230px] items-center justify-center rounded-full border-2 border-emerald-400/50 bg-gradient-to-b from-emerald-600/40 to-emerald-800/50 shadow-[0_0_30px_rgba(16,185,129,0.25)]">
+                <div className="flex h-8 w-24 items-center justify-center rounded border border-amber-300/60 bg-amber-200/25 text-[10px] font-extrabold tracking-[0.25em] text-amber-100">
+                  PITCH
+                </div>
+              </div>
+            </div>
+
+            {/* SOUTH PAVILION (RIGHT) */}
+            <div className="space-y-1.5 lg:col-span-4">
+              {['SPG', 'SP1', 'SPT'].map((standId, i) => {
+                const stand = layout.stands.find((s) => s.id === standId);
+                if (!stand) return null;
+                const stats = getStandStats(stand);
+                const bg =
+                  i === 0
+                    ? 'border-fuchsia-400/60 bg-fuchsia-600/25 hover:bg-fuchsia-600/35'
+                    : i === 1
+                    ? 'border-pink-400/50 bg-pink-500/20 hover:bg-pink-500/30'
+                    : 'border-rose-400/50 bg-rose-500/25 hover:bg-rose-500/35';
+                return (
+                  <button
+                    key={stand.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveStandId(stand.id);
+                      handleResetView();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition hover:scale-[1.01] ${bg}`}
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-white">{stand.name}</p>
+                      <p className="text-[10px] text-zinc-300">
+                        {stats.availableInStand.toLocaleString()} avail • {stand.gates}
+                      </p>
+                    </div>
+                    <span className="text-xs font-extrabold text-pink-200">₹{stand.price}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* WEST STAND (BOTTOM) */}
+          <div className="mx-auto mt-3 max-w-2xl space-y-1.5">
+            {['WSG', 'WS1'].map((standId, i) => {
+              const stand = layout.stands.find((s) => s.id === standId);
+              if (!stand) return null;
+              const stats = getStandStats(stand);
+              return (
+                <button
+                  key={stand.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveStandId(stand.id);
+                    handleResetView();
+                  }}
+                  className={`flex w-full items-center justify-between rounded-b-2xl border px-4 py-2.5 text-left transition hover:scale-[1.01] ${
+                    i === 0
+                      ? 'mx-auto w-[92%] border-purple-300/50 bg-purple-500/20 hover:bg-purple-500/30'
+                      : 'border-purple-500/50 bg-purple-700/25 hover:bg-purple-700/35'
+                  }`}
+                >
+                  <div>
+                    <p className="text-xs font-bold text-white sm:text-sm">
+                      {stand.name}{' '}
+                      <span className="text-[10px] font-normal text-purple-200">({stand.gates})</span>
+                    </p>
+                    <p className="text-[11px] text-zinc-300">
+                      {stats.availableInStand.toLocaleString()} avail / {stats.occupiedInStand.toLocaleString()} booked
+                    </p>
+                  </div>
+                  <span className="text-sm font-extrabold text-purple-200">₹{stand.price}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : !activeStand ? (
         /* ARCHITECTURAL HALL OVERVIEW */
         <div className="relative rounded-3xl border border-zinc-800 bg-zinc-950/80 p-4 sm:p-6">
           {/* Entry Gates Top */}
