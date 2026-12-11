@@ -14,6 +14,7 @@ import {
   Sparkles,
   Ticket,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import { eventsApi, bookingsApi, paymentsApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -75,6 +76,7 @@ export default function EventDetailPage() {
   const [feedback, setFeedback] = useState(null);
   const [bookedSuccess, setBookedSuccess] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
+  const [seatModalOpen, setSeatModalOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -120,12 +122,8 @@ export default function EventDetailPage() {
   const isSoldOut = event.seatsAvailable <= 0;
   const remainingAccountAllowance = Math.max(0, 6 - existingTicketsForEvent);
   const maxSelectable = Math.min(6, remainingAccountAllowance, event.seatsAvailable);
-  const isDisabled =
-    hasStarted ||
-    isSoldOut ||
-    remainingAccountAllowance === 0 ||
-    selectedSeats.length === 0 ||
-    bookingBusy;
+  const canOpenBooking = !hasStarted && !isSoldOut && remainingAccountAllowance > 0;
+  const isConfirmDisabled = !canOpenBooking || selectedSeats.length === 0 || bookingBusy;
 
   const selectedTotalPrice = selectedSeats.reduce((sum, s) => sum + s.price, 0);
   const selectedSeatIds = selectedSeats.map((s) => s.id);
@@ -150,14 +148,15 @@ export default function EventDetailPage() {
     setOccupiedSeats((prev) => [...prev, ...seatIds]);
     setEvent((prev) => ({ ...prev, seatsAvailable: prev.seatsAvailable - seatIds.length }));
     setSelectedSeats([]);
+    setSeatModalOpen(false);
     setFeedback({
       type: 'success',
       message: `Booked ${seatIds.length} seat(s) (${seatIds.join(', ')}) — ${seatIds.length} unique QR pass(es) generated!`,
     });
   }
 
-  async function handleBookNow() {
-    if (isDisabled) return;
+  async function handleConfirmBooking() {
+    if (isConfirmDisabled) return;
     setBookingBusy(true);
     setFeedback(null);
     setBookedSuccess(null);
@@ -211,6 +210,7 @@ export default function EventDetailPage() {
               seatsAvailable: prev.seatsAvailable - selectedSeatIds.length,
             }));
             setSelectedSeats([]);
+            setSeatModalOpen(false);
             setFeedback({
               type: 'success',
               message: `Payment verified! ${selectedSeatIds.length} unique QR pass(es) generated in My Bookings.`,
@@ -285,14 +285,36 @@ export default function EventDetailPage() {
             </div>
           </div>
 
-          {/* Seat Layout Selection */}
-          <SeatMap
-            layout={seatLayout}
-            occupiedSeats={occupiedSeats}
-            selectedSeats={selectedSeatIds}
-            onToggleSeat={handleToggleSeat}
-            maxSelectable={maxSelectable}
-          />
+          {/* Stand Pricing Overview */}
+          {seatLayout && (
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
+                <Ticket className="h-5 w-5 text-violet-400" />
+                Stand Tiers & Pricing ({seatLayout.layoutName})
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {seatLayout.stands.map((stand, idx) => (
+                  <div
+                    key={stand.id}
+                    className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-white">{stand.name}</span>
+                      {idx === 0 && (
+                        <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                          Nearest Stage
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xl font-extrabold text-violet-300">
+                      ₹{stand.price.toFixed(2)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-500">per seat</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Everything You Need to Know */}
           <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
@@ -442,51 +464,20 @@ export default function EventDetailPage() {
               </p>
             </div>
 
-            <div className="mt-5">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Selected Seats ({selectedSeats.length}/{maxSelectable} max)
-                </span>
-                {existingTicketsForEvent > 0 && (
-                  <span className="text-xs text-amber-300">
-                    {existingTicketsForEvent}/6 booked
-                  </span>
-                )}
-              </div>
-
-              {selectedSeats.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-zinc-700 bg-zinc-950/60 px-3 py-3 text-center text-xs text-zinc-400">
-                  Tap available (white) seats in the stand layout on the left.
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedSeats.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => handleToggleSeat(s)}
-                      className="rounded-lg border border-violet-400/40 bg-violet-500/20 px-2.5 py-1 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
-                    >
-                      {s.id} (₹{s.price}) ×
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <div className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-4">
               <div>
-                <p className="text-xs text-zinc-400">
-                  {selectedSeats.length} seat(s) selected
-                </p>
+                <p className="text-xs text-zinc-400">Starting from</p>
                 <p className="text-2xl font-extrabold text-white">
-                  ₹{selectedTotalPrice.toFixed(2)}
+                  ₹{event.ticketPrice.toFixed(2)}
                 </p>
               </div>
               <button
                 type="button"
-                disabled={isDisabled}
-                onClick={handleBookNow}
+                disabled={!canOpenBooking}
+                onClick={() => {
+                  setFeedback(null);
+                  setSeatModalOpen(true);
+                }}
                 className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:from-zinc-700 disabled:to-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
               >
                 <Ticket className="h-4 w-4" />
@@ -497,8 +488,6 @@ export default function EventDetailPage() {
                     ? 'Sold Out'
                     : remainingAccountAllowance === 0
                     ? 'Limit Reached (6)'
-                    : bookingBusy
-                    ? 'Processing...'
                     : 'Book Now'}
                 </span>
               </button>
@@ -528,6 +517,74 @@ export default function EventDetailPage() {
           </div>
         </aside>
       </div>
+
+      {/* SEAT SELECTION MODAL */}
+      {seatModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => !bookingBusy && setSeatModalOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">{event.name}</h2>
+                <p className="text-xs text-zinc-400">
+                  Select up to {maxSelectable} seat(s) • {existingTicketsForEvent}/6 already booked on this account
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bookingBusy}
+                onClick={() => setSeatModalOpen(false)}
+                aria-label="Close seat selection"
+                className="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <SeatMap
+              layout={seatLayout}
+              occupiedSeats={occupiedSeats}
+              selectedSeats={selectedSeatIds}
+              onToggleSeat={handleToggleSeat}
+              maxSelectable={maxSelectable}
+            />
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+              <div>
+                <p className="text-xs text-zinc-400">
+                  {selectedSeats.length === 0
+                    ? 'Tap white seats above to select'
+                    : `Selected (${selectedSeats.length}): ${selectedSeatIds.join(', ')}`}
+                </p>
+                <p className="mt-0.5 text-2xl font-extrabold text-white">
+                  ₹{selectedTotalPrice.toFixed(2)}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={isConfirmDisabled}
+                onClick={handleConfirmBooking}
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:from-zinc-700 disabled:to-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
+              >
+                <Ticket className="h-4 w-4" />
+                <span>
+                  {bookingBusy
+                    ? 'Processing...'
+                    : selectedSeats.length === 0
+                    ? 'Select Seats to Continue'
+                    : `Confirm & Pay ₹${selectedTotalPrice.toFixed(2)}`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
