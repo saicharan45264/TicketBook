@@ -34,7 +34,7 @@ async function main() {
       venue: 'Starlight Amphitheatre',
       category: 'concert',
       dateTime: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-      ticketPrice: 65,
+      ticketPrice: 499,
       seatsAvailable: 120,
     },
     {
@@ -43,7 +43,7 @@ async function main() {
       venue: 'Metro Convention Center',
       category: 'conference',
       dateTime: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000),
-      ticketPrice: 199,
+      ticketPrice: 1499,
       seatsAvailable: 80,
     },
     {
@@ -52,7 +52,7 @@ async function main() {
       venue: 'National Stadium',
       category: 'sports',
       dateTime: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000),
-      ticketPrice: 95,
+      ticketPrice: 799,
       seatsAvailable: 250,
     },
     {
@@ -61,7 +61,7 @@ async function main() {
       venue: 'Royal Opera House',
       category: 'theatre',
       dateTime: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000),
-      ticketPrice: 85,
+      ticketPrice: 699,
       seatsAvailable: 45,
     },
   ];
@@ -69,7 +69,7 @@ async function main() {
   for (const ev of sampleEvents) {
     await prisma.event.upsert({
       where: { eventCode: ev.eventCode },
-      update: {},
+      update: { ticketPrice: ev.ticketPrice },
       create: ev,
     });
   }

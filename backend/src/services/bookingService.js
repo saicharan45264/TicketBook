@@ -10,7 +10,7 @@ function ensureEventHasNotStarted(event, message) {
 /**
  * Atomically books tickets for an upcoming event inside a database transaction.
  */
-async function bookTickets(userId, eventId, tickets) {
+async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
   return prisma.$transaction(async (tx) => {
     const event = await tx.event.findUnique({ where: { id: eventId } });
     if (!event) {
@@ -42,6 +42,8 @@ async function bookTickets(userId, eventId, tickets) {
         tickets,
         totalPrice,
         status: 'CONFIRMED',
+        razorpayOrderId: paymentMeta.razorpayOrderId || null,
+        razorpayPaymentId: paymentMeta.razorpayPaymentId || null,
       },
       include: {
         event: true,
