@@ -30,6 +30,7 @@ export const authApi = {
 export const eventsApi = {
   listUpcoming: () => request('/events'),
   getById: (id) => request(`/events/${id}`),
+  getSeats: (id) => request(`/events/${id}/seats`),
   search: (params) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, val]) => {
@@ -50,10 +51,10 @@ export const eventsApi = {
       method: 'POST',
       body: JSON.stringify({ seats }),
     }),
-  book: (id, tickets) =>
+  book: (id, payload) =>
     request(`/events/${id}/book`, {
       method: 'POST',
-      body: JSON.stringify({ tickets }),
+      body: JSON.stringify(typeof payload === 'number' ? { tickets: payload } : payload),
     }),
   uploadImage: async (file) => {
     const token = localStorage.getItem('token');
@@ -79,10 +80,10 @@ export const bookingsApi = {
 };
 
 export const paymentsApi = {
-  createOrder: (eventId, tickets) =>
+  createOrder: (eventId, tickets, seatNumbers = []) =>
     request('/payments/create-order', {
       method: 'POST',
-      body: JSON.stringify({ eventId, tickets }),
+      body: JSON.stringify({ eventId, tickets, seatNumbers }),
     }),
   verifyAndBook: (payload) =>
     request('/payments/verify-and-book', {

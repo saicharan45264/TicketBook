@@ -1,6 +1,7 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
 const { refundPayment } = require('../utils/razorpayClient');
+const { calculateSeatsPrice } = require('../utils/seatLayout');
 
 function ensureEventHasNotStarted(event, message) {
   if (new Date(event.dateTime) <= new Date()) {
@@ -38,9 +39,12 @@ async function ensureWithinAccountLimit(tx, userId, eventId, requestedTickets) {
 }
 
 /**
- * Atomically books tickets for an upcoming event inside a database transaction.
+ * Atomically books tickets (or specific seats) for an upcoming event inside a database transaction.
  */
 async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
+  const seatNumbers = Array.isArray(paymentMeta.seatNumbers) ? paymentMeta.seatNumbers : [];
+  const ticketCount = seatNumbers.length > 0 ? seatNumbers.length : tickets;
+
   return prisma.$transaction(async (tx) => {
     const event = await tx.event.findUnique({ where: { id: eventId } });
     if (!event) {
@@ -48,15 +52,31 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
     }
 
     ensureEventHasNotStarted(event, 'Cannot book tickets for a past or already started event.');
-    await ensureWithinAccountLimit(tx, userId, eventId, tickets);
+    await ensureWithinAccountLimit(tx, userId, eventId, ticketCount);
+
+    let totalPrice;
+    if (seatNumbers.length > 0) {
+      totalPrice = calculateSeatsPrice(event, seatNumbers);
+      const existingBookings = await tx.booking.findMany({
+        where: { eventId, status: 'CONFIRMED' },
+        select: { selectedSeats: true },
+      });
+      const occupied = new Set(existingBookings.flatMap((b) => b.selectedSeats || []));
+      const conflict = seatNumbers.find((s) => occupied.has(s));
+      if (conflict) {
+        throw new AppError(`Seat "${conflict}" is already occupied.`, 409);
+      }
+    } else {
+      totalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+    }
 
     const updated = await tx.event.updateMany({
       where: {
         id: eventId,
-        seatsAvailable: { gte: tickets },
+        seatsAvailable: { gte: ticketCount },
       },
       data: {
-        seatsAvailable: { decrement: tickets },
+        seatsAvailable: { decrement: ticketCount },
       },
     });
 
@@ -64,13 +84,12 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
       throw new AppError('Not enough seats available for this booking.', 400);
     }
 
-    const totalPrice = Number((event.ticketPrice * tickets).toFixed(2));
-
     return tx.booking.create({
       data: {
         userId,
         eventId,
-        tickets,
+        tickets: ticketCount,
+        selectedSeats: seatNumbers,
         totalPrice,
         status: 'CONFIRMED',
         razorpayOrderId: paymentMeta.razorpayOrderId || null,
@@ -78,6 +97,7 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
       },
       include: {
         event: true,
+        user: { select: { id: true, name: true, email: true } },
       },
     });
   });

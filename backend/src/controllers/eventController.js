@@ -47,6 +47,15 @@ async function getEventById(req, res, next) {
   }
 }
 
+async function getEventSeats(req, res, next) {
+  try {
+    const data = await eventService.getEventSeats(req.params.id);
+    return res.status(200).json(data);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function searchEvents(req, res, next) {
   try {
     const events = await eventService.searchEvents(req.query);
@@ -98,6 +107,7 @@ module.exports = {
   createEvent,
   listUpcomingEvents,
   getEventById,
+  getEventSeats,
   searchEvents,
   updateEvent,
   deleteEvent,

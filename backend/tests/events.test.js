@@ -159,6 +159,31 @@ describe('Events API (/api/events)', () => {
       expect(res.body.event.id).toBe(ev.id);
       expect(res.body.event.eventCode).toBe('GET-ONE-1');
     });
+
+    it('returns stand-based seat layout with highest prices nearest stage via GET /api/events/:id/seats', async () => {
+      const ev = await prisma.event.create({
+        data: {
+          eventCode: 'SEATS-HYD-1',
+          name: 'Concert Layout',
+          venue: 'Gachibowli Stadium',
+          category: 'concert',
+          dateTime: new Date(futureDate(5)),
+          ticketPrice: 500,
+          seatsAvailable: 100,
+        },
+      });
+
+      const res = await request(app)
+        .get(`/api/events/${ev.id}/seats`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.layout.stands.length).toBeGreaterThanOrEqual(3);
+      const [nearest, middle, farthest] = res.body.layout.stands;
+      expect(nearest.price).toBeGreaterThan(middle.price);
+      expect(middle.price).toBeGreaterThanOrEqual(farthest.price);
+      expect(Array.isArray(res.body.occupiedSeats)).toBe(true);
+    });
   });
 
   describe('GET /api/events/search', () => {

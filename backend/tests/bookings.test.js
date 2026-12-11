@@ -142,6 +142,44 @@ describe('Bookings API (/api/events/:id/book & /api/bookings)', () => {
       expect(cumulativeOver.status).toBe(400);
       expect(cumulativeOver.body.error).toMatch(/maximum 6/i);
     });
+
+    it('books specific seats using stand pricing, blocks double-booking, and frees seats on cancel', async () => {
+      const seatsRes = await request(app)
+        .get(`/api/events/${upcomingEvent.id}/seats`)
+        .set('Authorization', `Bearer ${userOneToken}`);
+
+      const frontStand = seatsRes.body.layout.stands[0];
+      const backStand = seatsRes.body.layout.stands[seatsRes.body.layout.stands.length - 1];
+      const seatFront = frontStand.rows[0].seats[0].id;
+      const seatBack = backStand.rows[0].seats[0].id;
+      const expectedTotal = frontStand.price + backStand.price;
+
+      const bookRes = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ seatNumbers: [seatFront, seatBack] });
+
+      expect(bookRes.status).toBe(201);
+      expect(bookRes.body.booking.selectedSeats).toEqual([seatFront, seatBack]);
+      expect(bookRes.body.booking.tickets).toBe(2);
+      expect(bookRes.body.booking.totalPrice).toBe(expectedTotal);
+
+      const dupRes = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userTwoToken}`)
+        .send({ seatNumbers: [seatFront] });
+
+      expect(dupRes.status).toBe(409);
+
+      await request(app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userOneToken}`);
+
+      const afterCancelSeats = await request(app)
+        .get(`/api/events/${upcomingEvent.id}/seats`)
+        .set('Authorization', `Bearer ${userTwoToken}`);
+      expect(afterCancelSeats.body.occupiedSeats).not.toContain(seatFront);
+    });
   });
 
   describe('GET /api/bookings/me', () => {

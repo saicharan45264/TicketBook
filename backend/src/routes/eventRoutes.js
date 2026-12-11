@@ -10,6 +10,7 @@ router.use(authenticate);
 
 router.get('/', eventController.listUpcomingEvents);
 router.get('/search', eventController.searchEvents);
+router.get('/:id/seats', eventController.getEventSeats);
 router.get('/:id', eventController.getEventById);
 router.post('/upload-image', requireAdmin, uploadEventImage.single('image'), eventController.uploadImage);
 router.post('/', requireAdmin, eventController.createEvent);

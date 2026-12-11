@@ -6,7 +6,9 @@ const createOrderSchema = z.object({
   tickets: z
     .number({ invalid_type_error: 'Tickets must be a whole number' })
     .int('Tickets must be a whole number')
-    .min(1, 'Must book at least 1 ticket'),
+    .min(1, 'Must book at least 1 ticket')
+    .optional(),
+  seatNumbers: z.array(z.string().min(1)).optional(),
 });
 
 const verifyAndBookSchema = z.object({
@@ -14,7 +16,9 @@ const verifyAndBookSchema = z.object({
   tickets: z
     .number({ invalid_type_error: 'Tickets must be a whole number' })
     .int('Tickets must be a whole number')
-    .min(1, 'Must book at least 1 ticket'),
+    .min(1, 'Must book at least 1 ticket')
+    .optional(),
+  seatNumbers: z.array(z.string().min(1)).optional(),
   razorpay_order_id: z.string().min(1),
   razorpay_payment_id: z.string().min(1),
   razorpay_signature: z.string().min(1),
@@ -22,8 +26,12 @@ const verifyAndBookSchema = z.object({
 
 async function createOrder(req, res, next) {
   try {
-    const { eventId, tickets } = createOrderSchema.parse(req.body);
-    const order = await paymentService.createOrder(eventId, tickets);
+    const { eventId, tickets, seatNumbers = [] } = createOrderSchema.parse(req.body);
+    const order = await paymentService.createOrder(
+      eventId,
+      tickets || seatNumbers.length,
+      seatNumbers
+    );
     return res.status(200).json(order);
   } catch (err) {
     return next(err);

@@ -24,6 +24,7 @@ PASS tests/bookings.test.js
       ✓ rejects booking when requested tickets exceed seatsAvailable
       ✓ rejects booking a past event
       ✓ rejects booking more than 6 tickets per account for the same event
+      ✓ books specific seats using stand pricing, blocks double-booking, and frees seats on cancel
     GET /api/bookings/me
       ✓ returns only the logged-in user bookings with event details
     POST /api/bookings/:id/cancel
@@ -41,6 +42,7 @@ PASS tests/events.test.js
     GET /api/events
       ✓ lists only upcoming events and excludes past events
       ✓ returns a single event by id via GET /api/events/:id
+      ✓ returns stand-based seat layout with highest prices nearest stage via GET /api/events/:id/seats
     GET /api/events/search
       ✓ filters by name, category, and price range
       ✓ filters by venue and date range
@@ -68,7 +70,7 @@ PASS tests/payments.test.js
       ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
 
 Test Suites: 4 passed, 4 total
-Tests:       34 passed, 34 total
+Tests:       36 passed, 36 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)

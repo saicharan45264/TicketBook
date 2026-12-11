@@ -48,9 +48,11 @@ export default function MyBookingsPage() {
 
   function buildQrPayload(booking, ticketIndex) {
     const passNumber = ticketIndex + 1;
+    const seatNumber = booking.selectedSeats?.[ticketIndex] || null;
     return JSON.stringify({
       passId: `${booking.id}-P${passNumber}`,
       ticketNumber: passNumber,
+      seatNumber,
       totalTicketsInOrder: booking.tickets,
       bookingId: booking.id,
       status: booking.status,
@@ -194,6 +196,11 @@ export default function MyBookingsPage() {
                   </div>
                   <p className="text-xs text-zinc-500">
                     Booked on {new Date(booking.bookedAt).toLocaleString()}
+                    {booking.selectedSeats?.length > 0 && (
+                      <span className="ml-2 font-semibold text-violet-300">
+                        • Seats: {booking.selectedSeats.join(', ')}
+                      </span>
+                    )}
                   </p>
                 </div>
 
@@ -292,6 +299,11 @@ export default function MyBookingsPage() {
                       <div className="mb-2 flex w-full items-center justify-between text-xs">
                         <span className="font-bold text-violet-300">
                           Pass {idx + 1} of {selectedBooking.tickets}
+                          {selectedBooking.selectedSeats?.[idx] && (
+                            <span className="ml-1.5 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] text-violet-200">
+                              {selectedBooking.selectedSeats[idx]}
+                            </span>
+                          )}
                         </span>
                         <span className="font-mono text-[10px] text-zinc-500">
                           #{passId.slice(-6).toUpperCase()}

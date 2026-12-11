@@ -58,6 +58,7 @@ model Booking {
   userId            String        @map("user_id")
   eventId           String        @map("event_id")
   tickets           Int
+  selectedSeats     String[]      @default([]) @map("selected_seats")
   totalPrice        Float         @map("total_price")
   bookedAt          DateTime      @default(now()) @map("booked_at")
   status            BookingStatus @default(CONFIRMED)

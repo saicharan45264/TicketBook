@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { eventsApi, bookingsApi, paymentsApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import SeatMap from '../components/SeatMap';
 
 const ORGANIZER_BY_CATEGORY = {
   concert: {
@@ -65,8 +66,10 @@ export default function EventDetailPage() {
   const { user } = useAuth();
 
   const [event, setEvent] = useState(null);
+  const [seatLayout, setSeatLayout] = useState(null);
+  const [occupiedSeats, setOccupiedSeats] = useState([]);
+  const [selectedSeats, setSelectedSeats] = useState([]);
   const [existingTicketsForEvent, setExistingTicketsForEvent] = useState(0);
-  const [tickets, setTickets] = useState(1);
   const [loading, setLoading] = useState(true);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -77,11 +80,14 @@ export default function EventDetailPage() {
     async function load() {
       setLoading(true);
       try {
-        const [evRes, myBookingsRes] = await Promise.all([
+        const [evRes, seatsRes, myBookingsRes] = await Promise.all([
           eventsApi.getById(id),
+          eventsApi.getSeats(id),
           bookingsApi.myBookings(),
         ]);
         setEvent(evRes.event);
+        setSeatLayout(seatsRes.layout);
+        setOccupiedSeats(seatsRes.occupiedSeats || []);
         const alreadyBooked = (myBookingsRes.bookings || [])
           .filter((b) => b.eventId === id && b.status === 'CONFIRMED')
           .reduce((sum, b) => sum + b.tickets, 0);
@@ -114,21 +120,39 @@ export default function EventDetailPage() {
   const isSoldOut = event.seatsAvailable <= 0;
   const remainingAccountAllowance = Math.max(0, 6 - existingTicketsForEvent);
   const maxSelectable = Math.min(6, remainingAccountAllowance, event.seatsAvailable);
-  const isDisabled = hasStarted || isSoldOut || remainingAccountAllowance === 0 || bookingBusy;
+  const isDisabled =
+    hasStarted ||
+    isSoldOut ||
+    remainingAccountAllowance === 0 ||
+    selectedSeats.length === 0 ||
+    bookingBusy;
+
+  const selectedTotalPrice = selectedSeats.reduce((sum, s) => sum + s.price, 0);
+  const selectedSeatIds = selectedSeats.map((s) => s.id);
+
+  function handleToggleSeat(seat) {
+    setSelectedSeats((prev) => {
+      const exists = prev.some((s) => s.id === seat.id);
+      if (exists) return prev.filter((s) => s.id !== seat.id);
+      if (prev.length >= maxSelectable) return prev;
+      return [...prev, seat];
+    });
+  }
 
   const organizer =
     ORGANIZER_BY_CATEGORY[event.category?.toLowerCase()] || ORGANIZER_BY_CATEGORY.concert;
   const mapQuery = encodeURIComponent(event.venue);
 
-  async function completeDirectBooking(qty) {
-    const data = await eventsApi.book(event.id, qty);
+  async function completeDirectBooking(seatIds) {
+    const data = await eventsApi.book(event.id, { seatNumbers: seatIds });
     setBookedSuccess(data.booking);
-    setExistingTicketsForEvent((prev) => prev + qty);
-    setEvent((prev) => ({ ...prev, seatsAvailable: prev.seatsAvailable - qty }));
-    setTickets(1);
+    setExistingTicketsForEvent((prev) => prev + seatIds.length);
+    setOccupiedSeats((prev) => [...prev, ...seatIds]);
+    setEvent((prev) => ({ ...prev, seatsAvailable: prev.seatsAvailable - seatIds.length }));
+    setSelectedSeats([]);
     setFeedback({
       type: 'success',
-      message: `Booked ${qty} ticket(s) — ${qty} unique QR pass(es) generated in My Bookings!`,
+      message: `Booked ${seatIds.length} seat(s) (${seatIds.join(', ')}) — ${seatIds.length} unique QR pass(es) generated!`,
     });
   }
 
@@ -141,10 +165,10 @@ export default function EventDetailPage() {
     try {
       let order;
       try {
-        order = await paymentsApi.createOrder(event.id, tickets);
+        order = await paymentsApi.createOrder(event.id, selectedSeatIds.length, selectedSeatIds);
       } catch (orderErr) {
         if (orderErr.message?.toLowerCase().includes('not configured')) {
-          await completeDirectBooking(tickets);
+          await completeDirectBooking(selectedSeatIds);
           setBookingBusy(false);
           return;
         }
@@ -152,7 +176,7 @@ export default function EventDetailPage() {
       }
 
       if (!window.Razorpay) {
-        await completeDirectBooking(tickets);
+        await completeDirectBooking(selectedSeatIds);
         setBookingBusy(false);
         return;
       }
@@ -162,7 +186,7 @@ export default function EventDetailPage() {
         amount: order.amount,
         currency: order.currency,
         name: 'TicketBox',
-        description: `${tickets} ticket(s) for ${order.eventName}`,
+        description: `Seats ${selectedSeatIds.join(', ')} for ${order.eventName}`,
         order_id: order.orderId,
         prefill: {
           name: user?.name || '',
@@ -173,21 +197,23 @@ export default function EventDetailPage() {
           try {
             const data = await paymentsApi.verifyAndBook({
               eventId: event.id,
-              tickets,
+              tickets: selectedSeatIds.length,
+              seatNumbers: selectedSeatIds,
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
             setBookedSuccess(data.booking);
-            setExistingTicketsForEvent((prev) => prev + tickets);
+            setExistingTicketsForEvent((prev) => prev + selectedSeatIds.length);
+            setOccupiedSeats((prev) => [...prev, ...selectedSeatIds]);
             setEvent((prev) => ({
               ...prev,
-              seatsAvailable: prev.seatsAvailable - tickets,
+              seatsAvailable: prev.seatsAvailable - selectedSeatIds.length,
             }));
-            setTickets(1);
+            setSelectedSeats([]);
             setFeedback({
               type: 'success',
-              message: `Payment verified! ${tickets} unique QR pass(es) generated in My Bookings.`,
+              message: `Payment verified! ${selectedSeatIds.length} unique QR pass(es) generated in My Bookings.`,
             });
           } catch (verifyErr) {
             setFeedback({ type: 'error', message: verifyErr.message });
@@ -258,6 +284,15 @@ export default function EventDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Seat Layout Selection */}
+          <SeatMap
+            layout={seatLayout}
+            occupiedSeats={occupiedSeats}
+            selectedSeats={selectedSeatIds}
+            onToggleSeat={handleToggleSeat}
+            maxSelectable={maxSelectable}
+          />
 
           {/* Everything You Need to Know */}
           <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
@@ -410,7 +445,7 @@ export default function EventDetailPage() {
             <div className="mt-5">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  How many people? (1–6)
+                  Selected Seats ({selectedSeats.length}/{maxSelectable} max)
                 </span>
                 {existingTicketsForEvent > 0 && (
                   <span className="text-xs text-amber-300">
@@ -419,36 +454,33 @@ export default function EventDetailPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-6 gap-2">
-                {[1, 2, 3, 4, 5, 6].map((num) => {
-                  const unavailable = num > maxSelectable || hasStarted || isSoldOut;
-                  const active = tickets === num && !unavailable;
-                  return (
+              {selectedSeats.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-zinc-700 bg-zinc-950/60 px-3 py-3 text-center text-xs text-zinc-400">
+                  Tap available (white) seats in the stand layout on the left.
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedSeats.map((s) => (
                     <button
-                      key={num}
+                      key={s.id}
                       type="button"
-                      disabled={unavailable}
-                      onClick={() => setTickets(num)}
-                      className={`rounded-xl py-2.5 text-sm font-bold transition ${
-                        active
-                          ? 'bg-violet-600 text-white shadow-md shadow-violet-600/30'
-                          : 'border border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-30'
-                      }`}
+                      onClick={() => handleToggleSeat(s)}
+                      className="rounded-lg border border-violet-400/40 bg-violet-500/20 px-2.5 py-1 text-xs font-semibold text-violet-200 hover:bg-violet-500/30"
                     >
-                      {num}
+                      {s.id} (₹{s.price}) ×
                     </button>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-4">
               <div>
                 <p className="text-xs text-zinc-400">
-                  {tickets} × ₹{event.ticketPrice.toFixed(2)}
+                  {selectedSeats.length} seat(s) selected
                 </p>
                 <p className="text-2xl font-extrabold text-white">
-                  ₹{(event.ticketPrice * tickets).toFixed(2)}
+                  ₹{selectedTotalPrice.toFixed(2)}
                 </p>
               </div>
               <button
