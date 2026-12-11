@@ -54,6 +54,22 @@ export const eventsApi = {
       method: 'POST',
       body: JSON.stringify({ tickets }),
     }),
+  uploadImage: async (file) => {
+    const token = localStorage.getItem('token');
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const res = await fetch(`${API_BASE}/events/upload-image`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Upload failed with status ${res.status}`);
+    }
+    return data;
+  },
 };
 
 export const bookingsApi = {

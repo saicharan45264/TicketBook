@@ -72,10 +72,10 @@ export default function MyBookingsPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-white">
             {showCancelledOnly ? 'Cancelled Bookings' : 'My Bookings'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-zinc-400">
             {showCancelledOnly
               ? 'Viewing your cancelled bookings and refund details.'
               : 'Review your confirmed tickets, view your entry QR pass, or cancel before an event begins.'}
@@ -85,10 +85,10 @@ export default function MyBookingsPage() {
         <button
           type="button"
           onClick={() => setShowCancelledOnly((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition ${
             showCancelledOnly
-              ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-violet-500/40 bg-violet-500/20 text-violet-200 hover:bg-violet-500/30'
+              : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white'
           }`}
         >
           {showCancelledOnly
@@ -99,10 +99,10 @@ export default function MyBookingsPage() {
 
       {feedback && (
         <div
-          className={`mb-6 rounded-xl border px-4 py-3 text-sm font-medium ${
+          className={`mb-6 rounded-2xl border px-4 py-3 text-sm font-medium ${
             feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
           }`}
         >
           {feedback.message}
@@ -110,9 +110,9 @@ export default function MyBookingsPage() {
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-slate-500">Loading your bookings...</div>
+        <div className="py-12 text-center text-zinc-400">Loading your bookings...</div>
       ) : displayedBookings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-slate-500">
+        <div className="rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/50 py-12 text-center text-zinc-400">
           {showCancelledOnly
             ? 'You have no cancelled bookings.'
             : 'You have no active bookings.'}
@@ -126,59 +126,59 @@ export default function MyBookingsPage() {
             return (
               <div
                 key={booking.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded-3xl border border-zinc-800 bg-zinc-900/90 p-5 shadow-sm sm:flex-row sm:items-center"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         booking.status === 'CONFIRMED'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-slate-200 text-slate-600'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-zinc-800 text-zinc-400'
                       }`}
                     >
                       {booking.status}
                     </span>
-                    <span className="font-mono text-xs text-slate-400">
+                    <span className="font-mono text-xs text-zinc-500">
                       {booking.event.eventCode}
                     </span>
                     {booking.status === 'CANCELLED' && booking.refundStatus !== 'NONE' && (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                      <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
                         {booking.refundStatus} ₹{booking.refundAmount.toFixed(2)}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 className="text-lg font-bold text-white">
                     {booking.event.name}
                   </h2>
-                  <div className="flex flex-wrap gap-4 text-sm text-slate-600">
+                  <div className="flex flex-wrap gap-4 text-sm text-zinc-400">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-4 w-4 text-slate-400" />
+                      <MapPin className="h-4 w-4 text-zinc-500" />
                       {booking.event.venue}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-4 w-4 text-slate-400" />
+                      <CalendarDays className="h-4 w-4 text-zinc-500" />
                       {new Date(booking.event.dateTime).toLocaleString()}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Ticket className="h-4 w-4 text-slate-400" />
+                      <Ticket className="h-4 w-4 text-zinc-500" />
                       {booking.tickets} ticket(s)
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-zinc-500">
                     Booked on {new Date(booking.bookedAt).toLocaleString()}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end">
-                  <p className="text-xl font-bold text-slate-900">
+                  <p className="text-xl font-bold text-white">
                     ₹{booking.totalPrice.toFixed(2)}
                   </p>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedBooking(booking)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/15 px-3.5 py-2 text-sm font-semibold text-violet-200 transition hover:bg-violet-500/25"
                     >
                       <Eye className="h-4 w-4" />
                       <span>View Booking</span>
@@ -187,7 +187,7 @@ export default function MyBookingsPage() {
                       <button
                         type="button"
                         onClick={() => handleCancel(booking.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/20"
                       >
                         <XCircle className="h-4 w-4" />
                         <span>Cancel</span>
@@ -203,18 +203,18 @@ export default function MyBookingsPage() {
 
       {selectedBooking && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           onClick={() => setSelectedBooking(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setSelectedBooking(null)}
               aria-label="Close modal"
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -223,25 +223,25 @@ export default function MyBookingsPage() {
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                   selectedBooking.status === 'CONFIRMED'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-rose-100 text-rose-700'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300'
                 }`}
               >
                 {selectedBooking.status}
               </span>
-              <span className="font-mono text-xs text-slate-400">
+              <span className="font-mono text-xs text-zinc-500">
                 #{selectedBooking.id.slice(0, 8).toUpperCase()}
               </span>
             </div>
 
-            <h2 className="text-xl font-bold text-slate-900">
+            <h2 className="text-xl font-bold text-white">
               {selectedBooking.event.name}
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-zinc-400">
               {selectedBooking.event.eventCode} • {selectedBooking.event.category}
             </p>
 
-            <div className="my-5 flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div className="my-5 flex flex-col items-center rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
               <div className="relative rounded-xl bg-white p-3 shadow-sm">
                 <div
                   data-testid="booking-qr-wrapper"
@@ -265,88 +265,88 @@ export default function MyBookingsPage() {
                   </div>
                 )}
               </div>
-              <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <ShieldCheck className="h-4 w-4 text-indigo-600" />
+              <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+                <ShieldCheck className="h-4 w-4 text-violet-400" />
                 {selectedBooking.status === 'CONFIRMED'
                   ? 'Scan at venue entrance to verify & admit attendee'
                   : 'This order has been cancelled — QR pass is disabled'}
               </p>
             </div>
 
-            <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm">
-              <h3 className="font-semibold text-slate-900">Ticket & Event Details</h3>
-              <div className="grid grid-cols-2 gap-y-2 text-slate-600">
-                <span className="text-slate-400">Attendee</span>
-                <span className="font-medium text-slate-900">
+            <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 text-sm">
+              <h3 className="font-semibold text-white">Ticket & Event Details</h3>
+              <div className="grid grid-cols-2 gap-y-2 text-zinc-300">
+                <span className="text-zinc-500">Attendee</span>
+                <span className="font-medium text-white">
                   {selectedBooking.user?.name || 'User'} ({selectedBooking.user?.email})
                 </span>
-                <span className="text-slate-400">Venue</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-zinc-500">Venue</span>
+                <span className="font-medium text-white">
                   {selectedBooking.event.venue}
                 </span>
-                <span className="text-slate-400">Event Date</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-zinc-500">Event Date</span>
+                <span className="font-medium text-white">
                   {new Date(selectedBooking.event.dateTime).toLocaleString()}
                 </span>
-                <span className="text-slate-400">Tickets</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-zinc-500">Tickets</span>
+                <span className="font-medium text-white">
                   {selectedBooking.tickets}
                 </span>
-                <span className="text-slate-400">Booked At</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-zinc-500">Booked At</span>
+                <span className="font-medium text-white">
                   {new Date(selectedBooking.bookedAt).toLocaleString()}
                 </span>
               </div>
             </div>
 
-            <div className="mt-4 space-y-2 rounded-xl border border-slate-200 p-4 text-sm">
-              <h3 className="flex items-center gap-1.5 font-semibold text-slate-900">
-                <CreditCard className="h-4 w-4 text-indigo-600" />
+            <div className="mt-4 space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4 text-sm">
+              <h3 className="flex items-center gap-1.5 font-semibold text-white">
+                <CreditCard className="h-4 w-4 text-violet-400" />
                 Payment Details
               </h3>
-              <div className="grid grid-cols-2 gap-y-2 text-slate-600">
-                <span className="text-slate-400">Total Paid</span>
-                <span className="font-bold text-slate-900">
+              <div className="grid grid-cols-2 gap-y-2 text-zinc-300">
+                <span className="text-zinc-500">Total Paid</span>
+                <span className="font-bold text-white">
                   ₹{selectedBooking.totalPrice.toFixed(2)}
                 </span>
-                <span className="text-slate-400">Method</span>
-                <span className="font-medium text-slate-900">
+                <span className="text-zinc-500">Method</span>
+                <span className="font-medium text-white">
                   {selectedBooking.razorpayPaymentId ? 'Razorpay (INR)' : 'Direct Booking'}
                 </span>
                 {selectedBooking.razorpayOrderId && (
                   <>
-                    <span className="text-slate-400">Razorpay Order ID</span>
-                    <span className="font-mono text-xs text-slate-700">
+                    <span className="text-zinc-500">Razorpay Order ID</span>
+                    <span className="font-mono text-xs text-zinc-300">
                       {selectedBooking.razorpayOrderId}
                     </span>
                   </>
                 )}
                 {selectedBooking.razorpayPaymentId && (
                   <>
-                    <span className="text-slate-400">Razorpay Payment ID</span>
-                    <span className="font-mono text-xs text-slate-700">
+                    <span className="text-zinc-500">Razorpay Payment ID</span>
+                    <span className="font-mono text-xs text-zinc-300">
                       {selectedBooking.razorpayPaymentId}
                     </span>
                   </>
                 )}
                 {selectedBooking.status === 'CANCELLED' && (
                   <>
-                    <span className="text-slate-400">Refund Status</span>
-                    <span className="font-semibold text-amber-700">
+                    <span className="text-zinc-500">Refund Status</span>
+                    <span className="font-semibold text-amber-300">
                       {selectedBooking.refundStatus} (₹{selectedBooking.refundAmount.toFixed(2)})
                     </span>
                     {selectedBooking.razorpayRefundId && (
                       <>
-                        <span className="text-slate-400">Razorpay Refund ID</span>
-                        <span className="font-mono text-xs text-slate-700">
+                        <span className="text-zinc-500">Razorpay Refund ID</span>
+                        <span className="font-mono text-xs text-zinc-300">
                           {selectedBooking.razorpayRefundId}
                         </span>
                       </>
                     )}
                     {selectedBooking.refundedAt && (
                       <>
-                        <span className="text-slate-400">Refunded At</span>
-                        <span className="font-medium text-slate-900">
+                        <span className="text-zinc-500">Refunded At</span>
+                        <span className="font-medium text-white">
                           {new Date(selectedBooking.refundedAt).toLocaleString()}
                         </span>
                       </>

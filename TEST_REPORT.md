@@ -48,6 +48,9 @@ PASS tests/events.test.js
       ✓ allows ADMIN to delete an event and forbids regular users
     POST /api/events/:id/add-seats
       ✓ allows ADMIN to add seats and rejects invalid seat counts
+    Event image upload & imageUrl
+      ✓ allows ADMIN to upload an image and returns imageUrl, forbids regular users
+      ✓ rejects non-image uploads with 400
 
 PASS tests/payments.test.js
   Payments API (/api/payments - Razorpay INR)
@@ -63,7 +66,7 @@ PASS tests/payments.test.js
       ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
 
 Test Suites: 4 passed, 4 total
-Tests:       30 passed, 30 total
+Tests:       32 passed, 32 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)
