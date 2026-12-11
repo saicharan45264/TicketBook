@@ -15,7 +15,10 @@ import {
   Ticket,
   CheckCircle2,
   X,
+  Share2,
+  Check,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { eventsApi, bookingsApi, paymentsApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import SeatMap from '../components/SeatMap';
@@ -80,6 +83,7 @@ export default function EventDetailPage() {
   const [bookingBusy, setBookingBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [bookedSuccess, setBookedSuccess] = useState(null);
+  const [copiedPassId, setCopiedPassId] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
   const [seatModalOpen, setSeatModalOpen] = useState(false);
 
@@ -155,6 +159,48 @@ export default function EventDetailPage() {
       }
     : ORGANIZER_BY_CATEGORY[event.category?.toLowerCase()] || ORGANIZER_BY_CATEGORY.concert;
   const mapQuery = encodeURIComponent(event.venue);
+
+  function buildSuccessQrPayload(booking, ticketIndex) {
+    const passNumber = ticketIndex + 1;
+    const seatNumber = booking.selectedSeats?.[ticketIndex] || null;
+    return JSON.stringify({
+      passId: `${booking.id}-P${passNumber}`,
+      ticketNumber: passNumber,
+      seatNumber,
+      totalTicketsInOrder: booking.tickets,
+      bookingId: booking.id,
+      status: booking.status,
+      attendeeName: booking.user?.name || user?.name || 'Guest',
+      attendeeEmail: booking.user?.email || user?.email || '',
+      eventCode: event.eventCode,
+      eventName: event.name,
+      venue: event.venue,
+      dateTime: event.dateTime,
+      totalPriceINR: booking.totalPrice,
+      bookedAt: booking.bookedAt,
+    });
+  }
+
+  async function handleSharePass(booking, ticketIndex) {
+    const passNumber = ticketIndex + 1;
+    const passId = `${booking.id}-P${passNumber}`;
+    const seatNumber = booking.selectedSeats?.[ticketIndex];
+    const shareText = `🎉 TicketBox Entry Pass (${passNumber}/${booking.tickets})\n🎟️ Event: ${event.name}\n📍 Venue: ${event.venue}\n📅 Date: ${new Date(event.dateTime).toLocaleString()}${seatNumber ? `\n💺 Seat: ${seatNumber}` : ''}\nPass ID: ${passId}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${event.name} — Pass ${passNumber}`, text: shareText });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      }
+      setCopiedPassId(passId);
+      setTimeout(() => setCopiedPassId(null), 2000);
+    } catch {
+      // User dismissed share
+    }
+  }
 
   async function completeDirectBooking(seatIds) {
     const data = await eventsApi.book(event.id, { seatNumbers: seatIds });
@@ -602,6 +648,144 @@ export default function EventDetailPage() {
                     : `Confirm & Pay ₹${selectedTotalPrice.toFixed(2)}`}
                 </span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CELEBRATORY BOOKING CONFIRMATION CARD MODAL WITH ALL QR PASSES */}
+      {bookedSuccess && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setBookedSuccess(null)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-emerald-500/30 bg-zinc-900 p-6 text-zinc-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setBookedSuccess(null)}
+              aria-label="Close confirmation"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 text-3xl">
+                🎉
+              </div>
+              <h2 className="text-2xl font-extrabold text-white">
+                Booking Successfully Completed!
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Your passes are ready below &amp; a confirmation email has been queued for{' '}
+                <span className="font-semibold text-zinc-200">{user?.email}</span>.
+              </p>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 text-sm sm:grid-cols-2">
+              <p>
+                <span className="text-zinc-500">🎟️ Event:</span>{' '}
+                <span className="font-semibold text-white">{event.name}</span>
+              </p>
+              <p>
+                <span className="text-zinc-500">📍 Venue:</span>{' '}
+                <span className="font-semibold text-white">{event.venue}</span>
+              </p>
+              <p>
+                <span className="text-zinc-500">📅 Date:</span>{' '}
+                <span className="font-semibold text-white">
+                  {new Date(event.dateTime).toLocaleString()}
+                </span>
+              </p>
+              <p>
+                <span className="text-zinc-500">💳 Total Paid:</span>{' '}
+                <span className="font-bold text-emerald-300">
+                  ₹{bookedSuccess.totalPrice.toFixed(2)}
+                </span>
+              </p>
+              {bookedSuccess.selectedSeats?.length > 0 && (
+                <p className="sm:col-span-2">
+                  <span className="text-zinc-500">💺 Seats:</span>{' '}
+                  <span className="font-bold text-violet-300">
+                    {bookedSuccess.selectedSeats.join(', ')}
+                  </span>
+                </p>
+              )}
+              <p className="sm:col-span-2 font-mono text-xs text-zinc-500">
+                🆔 Booking ID: {bookedSuccess.id}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <h3 className="mb-3 text-sm font-bold text-white">
+                🎫 Your {bookedSuccess.tickets} QR Entry Pass(es)
+              </h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {Array.from({ length: bookedSuccess.tickets }).map((_, idx) => {
+                  const passId = `${bookedSuccess.id}-P${idx + 1}`;
+                  const seatNumber = bookedSuccess.selectedSeats?.[idx];
+                  const isCopied = copiedPassId === passId;
+
+                  return (
+                    <div
+                      key={passId}
+                      className="flex flex-col items-center rounded-2xl border border-zinc-800 bg-zinc-950 p-4"
+                    >
+                      <div className="mb-2 flex w-full items-center justify-between text-xs">
+                        <span className="font-bold text-violet-300">
+                          Pass {idx + 1} of {bookedSuccess.tickets}
+                          {seatNumber && (
+                            <span className="ml-1.5 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] text-violet-200">
+                              {seatNumber}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono text-[10px] text-zinc-500">
+                          #{passId.slice(-6).toUpperCase()}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-white p-2.5">
+                        <QRCodeSVG
+                          value={buildSuccessQrPayload(bookedSuccess, idx)}
+                          size={136}
+                          level="M"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSharePass(bookedSuccess, idx)}
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-violet-500/50 hover:text-white"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            <span className="text-emerald-300">Copied Pass!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Share2 className="h-3.5 w-3.5 text-violet-400" />
+                            <span>Share Pass</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-3">
+              <Link
+                to="/my-bookings"
+                className="rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-violet-500"
+              >
+                Go to My Bookings →
+              </Link>
             </div>
           </div>
         </div>

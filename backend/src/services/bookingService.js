@@ -2,6 +2,7 @@ const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
 const { refundPayment } = require('../utils/razorpayClient');
 const { calculateSeatsPrice, generateSeatLayout, getPreOccupiedSeats } = require('../utils/seatLayout');
+const { sendBookingConfirmationEmail } = require('./emailService');
 
 function ensureEventHasNotStarted(event, message) {
   if (new Date(event.dateTime) <= new Date()) {
@@ -105,6 +106,11 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
         user: { select: { id: true, name: true, email: true } },
       },
     });
+  }).then((booking) => {
+    sendBookingConfirmationEmail(booking).catch((err) => {
+      console.error('Failed to send booking confirmation email:', err.message);
+    });
+    return booking;
   });
 }
 

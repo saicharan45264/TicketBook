@@ -1,3 +1,4 @@
+const dns = require('dns').promises;
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../db/prisma');
@@ -5,6 +6,24 @@ const env = require('../config/env');
 const AppError = require('../utils/AppError');
 
 const SALT_ROUNDS = 10;
+
+async function verifyDeliverableEmailDomain(email) {
+  if (process.env.NODE_ENV === 'test') return;
+  const domain = email.split('@')[1];
+  if (!domain) {
+    throw new AppError('Please provide a valid email address.', 400);
+  }
+  if (domain === 'ticketbox.dev') return; // allow seeded demo accounts
+  try {
+    const records = await dns.resolveMx(domain);
+    if (!records || records.length === 0) {
+      throw new AppError(`Email domain "${domain}" cannot receive emails.`, 400);
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(`Please use a valid, deliverable email address (domain "${domain}" has no mail server).`, 400);
+  }
+}
 
 function sanitizeUser(user) {
   return {
@@ -29,6 +48,7 @@ function signToken(user) {
  */
 async function register({ name, email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
+  await verifyDeliverableEmailDomain(normalizedEmail);
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (existing) {
     throw new AppError('Email is already registered.', 409);
@@ -55,6 +75,7 @@ async function register({ name, email, password }) {
  */
 async function login({ email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
+  await verifyDeliverableEmailDomain(normalizedEmail);
   const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user) {
     throw new AppError('Invalid email or password.', 401);
