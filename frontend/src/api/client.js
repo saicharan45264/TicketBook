@@ -29,6 +29,7 @@ export const authApi = {
 
 export const eventsApi = {
   listUpcoming: () => request('/events'),
+  getById: (id) => request(`/events/${id}`),
   search: (params) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, val]) => {

@@ -23,6 +23,7 @@ PASS tests/bookings.test.js
       ✓ rejects non-whole, zero, or negative ticket counts without changing seats
       ✓ rejects booking when requested tickets exceed seatsAvailable
       ✓ rejects booking a past event
+      ✓ rejects booking more than 6 tickets per account for the same event
     GET /api/bookings/me
       ✓ returns only the logged-in user bookings with event details
     POST /api/bookings/:id/cancel
@@ -39,6 +40,7 @@ PASS tests/events.test.js
       ✓ rejects duplicate eventCode with 409
     GET /api/events
       ✓ lists only upcoming events and excludes past events
+      ✓ returns a single event by id via GET /api/events/:id
     GET /api/events/search
       ✓ filters by name, category, and price range
       ✓ filters by venue and date range
@@ -66,7 +68,7 @@ PASS tests/payments.test.js
       ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
 
 Test Suites: 4 passed, 4 total
-Tests:       32 passed, 32 total
+Tests:       34 passed, 34 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)
@@ -75,14 +77,15 @@ Command: `cd frontend && npm test`
 
 ```text
  ✓ src/test/EventCard.test.jsx (3 tests)
-   ✓ EventCard > renders event details and calls onBook with selected ticket count
-   ✓ EventCard > disables booking when event is sold out
-   ✓ EventCard > disables booking when event has already started
+   ✓ EventCard > renders event details and links to the event detail page without an inline Book button
+   ✓ EventCard > shows Sold Out badge when seatsAvailable is 0
+   ✓ EventCard > shows Event Started badge when event has already started
 
- ✓ src/test/MyBookingsPage.test.jsx (2 tests)
+ ✓ src/test/MyBookingsPage.test.jsx (3 tests)
    ✓ MyBookingsPage > separates cancelled bookings and toggles to show only cancelled bookings
+   ✓ MyBookingsPage > generates separate QR passes with Share buttons for each ticket in an active booking
    ✓ MyBookingsPage > blurs QR code and shows cancellation notice when viewing a cancelled booking
 
 Test Files  2 passed (2)
-     Tests  5 passed (5)
+     Tests  6 passed (6)
 ```

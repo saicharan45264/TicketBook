@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search, RotateCcw, Sparkles } from 'lucide-react';
-import { eventsApi, paymentsApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { eventsApi } from '../api/client';
 import EventCard from '../components/EventCard';
 
 const INITIAL_FILTERS = {
@@ -23,20 +22,19 @@ const QUICK_CATEGORIES = [
 ];
 
 export default function EventsDashboard() {
-  const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
-  const [bookingBusy, setBookingBusy] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [error, setError] = useState('');
 
   async function loadUpcoming() {
     setLoading(true);
+    setError('');
     try {
       const data = await eventsApi.listUpcoming();
       setEvents(data.events);
     } catch (err) {
-      setFeedback({ type: 'error', message: err.message });
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -48,12 +46,12 @@ export default function EventsDashboard() {
 
   async function runSearch(nextFilters) {
     setLoading(true);
-    setFeedback(null);
+    setError('');
     try {
       const data = await eventsApi.search(nextFilters);
       setEvents(data.events);
     } catch (err) {
-      setFeedback({ type: 'error', message: err.message });
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -72,105 +70,7 @@ export default function EventsDashboard() {
 
   function handleReset() {
     setFilters(INITIAL_FILTERS);
-    setFeedback(null);
     loadUpcoming();
-  }
-
-  async function completeDirectBooking(eventId, tickets) {
-    const data = await eventsApi.book(eventId, tickets);
-    setFeedback({
-      type: 'success',
-      message: `Booked ${tickets} ticket(s) for "${data.booking.event.name}" — Total: ₹${data.booking.totalPrice.toFixed(2)}`,
-    });
-    setEvents((prev) =>
-      prev.map((ev) =>
-        ev.id === eventId
-          ? { ...ev, seatsAvailable: ev.seatsAvailable - tickets }
-          : ev
-      )
-    );
-  }
-
-  async function handleBook(eventId, tickets) {
-    setBookingBusy(true);
-    setFeedback(null);
-    try {
-      let order;
-      try {
-        order = await paymentsApi.createOrder(eventId, tickets);
-      } catch (orderErr) {
-        if (orderErr.message?.toLowerCase().includes('not configured')) {
-          await completeDirectBooking(eventId, tickets);
-          setBookingBusy(false);
-          return;
-        }
-        throw orderErr;
-      }
-
-      if (!window.Razorpay) {
-        await completeDirectBooking(eventId, tickets);
-        setBookingBusy(false);
-        return;
-      }
-
-      const options = {
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
-        name: 'TicketBox',
-        description: `${tickets} ticket(s) for ${order.eventName}`,
-        order_id: order.orderId,
-        prefill: {
-          name: user?.name || '',
-          email: user?.email || '',
-        },
-        theme: { color: '#7c3aed' },
-        handler: async (response) => {
-          try {
-            const data = await paymentsApi.verifyAndBook({
-              eventId,
-              tickets,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            setFeedback({
-              type: 'success',
-              message: `Payment verified! Booked ${tickets} ticket(s) for "${data.booking.event.name}" — Total: ₹${data.booking.totalPrice.toFixed(2)}`,
-            });
-            setEvents((prev) =>
-              prev.map((ev) =>
-                ev.id === eventId
-                  ? { ...ev, seatsAvailable: ev.seatsAvailable - tickets }
-                  : ev
-              )
-            );
-          } catch (verifyErr) {
-            setFeedback({ type: 'error', message: verifyErr.message });
-          } finally {
-            setBookingBusy(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setBookingBusy(false);
-          },
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', (resp) => {
-        setFeedback({
-          type: 'error',
-          message: resp.error?.description || 'Payment failed. Please try again.',
-        });
-        setBookingBusy(false);
-      });
-      rzp.open();
-    } catch (err) {
-      setFeedback({ type: 'error', message: err.message });
-      setBookingBusy(false);
-    }
   }
 
   return (
@@ -185,7 +85,7 @@ export default function EventsDashboard() {
             Discover what’s happening in your district
           </h1>
           <p className="mt-2 text-sm text-zinc-300 sm:text-base">
-            Book live concerts, tech summits, championship sports, and theatre passes in seconds.
+            Tap any event to explore venue maps, organizer details, FAQs, and book up to 6 passes.
           </p>
         </div>
       </div>
@@ -290,15 +190,9 @@ export default function EventsDashboard() {
         </div>
       </form>
 
-      {feedback && (
-        <div
-          className={`mb-6 rounded-2xl border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'success'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-          }`}
-        >
-          {feedback.message}
+      {error && (
+        <div className="mb-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300">
+          {error}
         </div>
       )}
 
@@ -311,12 +205,7 @@ export default function EventsDashboard() {
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {events.map((ev) => (
-            <EventCard
-              key={ev.id}
-              event={ev}
-              onBook={handleBook}
-              bookingBusy={bookingBusy}
-            />
+            <EventCard key={ev.id} event={ev} />
           ))}
         </div>
       )}

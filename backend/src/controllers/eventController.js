@@ -38,6 +38,15 @@ async function listUpcomingEvents(req, res, next) {
   }
 }
 
+async function getEventById(req, res, next) {
+  try {
+    const event = await eventService.getEventById(req.params.id);
+    return res.status(200).json({ event });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function searchEvents(req, res, next) {
   try {
     const events = await eventService.searchEvents(req.query);
@@ -88,6 +97,7 @@ async function uploadImage(req, res, next) {
 module.exports = {
   createEvent,
   listUpcomingEvents,
+  getEventById,
   searchEvents,
   updateEvent,
   deleteEvent,

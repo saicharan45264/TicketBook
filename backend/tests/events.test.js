@@ -137,6 +137,28 @@ describe('Events API (/api/events)', () => {
       expect(res.body.events).toHaveLength(1);
       expect(res.body.events[0].eventCode).toBe('UP-1');
     });
+
+    it('returns a single event by id via GET /api/events/:id', async () => {
+      const ev = await prisma.event.create({
+        data: {
+          eventCode: 'GET-ONE-1',
+          name: 'Single Event',
+          venue: 'Hyderabad',
+          category: 'concert',
+          dateTime: new Date(futureDate(4)),
+          ticketPrice: 499,
+          seatsAvailable: 100,
+        },
+      });
+
+      const res = await request(app)
+        .get(`/api/events/${ev.id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.id).toBe(ev.id);
+      expect(res.body.event.eventCode).toBe('GET-ONE-1');
+    });
   });
 
   describe('GET /api/events/search', () => {

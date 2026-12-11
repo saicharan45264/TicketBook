@@ -69,6 +69,21 @@ describe('MyBookingsPage', () => {
     expect(screen.queryByText('Active Concert')).not.toBeInTheDocument();
   });
 
+  it('generates separate QR passes with Share buttons for each ticket in an active booking', async () => {
+    render(<MyBookingsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Active Concert')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /View Booking/i }));
+
+    expect(screen.getAllByTestId('qr-pass-card')).toHaveLength(2);
+    expect(screen.getByText('Pass 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Pass 2 of 2')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Share Pass/i })).toHaveLength(2);
+  });
+
   it('blurs QR code and shows cancellation notice when viewing a cancelled booking', async () => {
     render(<MyBookingsPage />);
 

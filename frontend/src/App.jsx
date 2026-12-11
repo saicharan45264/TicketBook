@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import AuthPage from './pages/AuthPage';
 import EventsDashboard from './pages/EventsDashboard';
+import EventDetailPage from './pages/EventDetailPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import AdminPage from './pages/AdminPage';
 
@@ -28,6 +29,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <EventsDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/events/:id"
+                element={
+                  <ProtectedRoute>
+                    <EventDetailPage />
                   </ProtectedRoute>
                 }
               />

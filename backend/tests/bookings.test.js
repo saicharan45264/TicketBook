@@ -119,6 +119,29 @@ describe('Bookings API (/api/events/:id/book & /api/bookings)', () => {
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/past|already started/i);
     });
+
+    it('rejects booking more than 6 tickets per account for the same event', async () => {
+      const overLimit = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 7 });
+
+      expect(overLimit.status).toBe(400);
+      expect(overLimit.body.error).toMatch(/maximum 6/i);
+
+      await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 4 });
+
+      const cumulativeOver = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 3 });
+
+      expect(cumulativeOver.status).toBe(400);
+      expect(cumulativeOver.body.error).toMatch(/maximum 6/i);
+    });
   });
 
   describe('GET /api/bookings/me', () => {

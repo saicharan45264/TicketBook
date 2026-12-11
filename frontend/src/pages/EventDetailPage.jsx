@@ -1,0 +1,501 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+  Users,
+  ShieldCheck,
+  Clock,
+  Info,
+  HelpCircle,
+  ChevronDown,
+  ExternalLink,
+  Sparkles,
+  Ticket,
+  CheckCircle2,
+} from 'lucide-react';
+import { eventsApi, bookingsApi, paymentsApi } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+
+const ORGANIZER_BY_CATEGORY = {
+  concert: {
+    name: 'District Live & SoundWave Productions',
+    email: 'concierge@districtlive.in',
+    about: 'Curators of stadium tours, indie music nights, and international live acts across Hyderabad.',
+  },
+  conference: {
+    name: 'FutureCity Tech & Creator Guild',
+    email: 'summit@futurecity.in',
+    about: 'Hosting India’s premier VFX, gaming, esports, and software architecture conclaves.',
+  },
+  sports: {
+    name: 'Hyderabad Arena & Leisure Collective',
+    email: 'events@hydarena.in',
+    about: 'Organizers of championship fixtures, interactive gaming nights, and city-wide sporting experiences.',
+  },
+  theatre: {
+    name: 'Rangbhoomi & StageCraft Arts',
+    email: 'stage@rangbhoomi.in',
+    about: 'Supporting independent theatre, stand-up comedy specials, and intimate cultural evenings.',
+  },
+};
+
+const FAQS = [
+  {
+    q: 'How many tickets can I book from a single account?',
+    a: 'You can purchase a minimum of 1 and a maximum of 6 tickets per account for each event. Separate QR passes are generated for each ticket so you can share them with your group.',
+  },
+  {
+    q: 'How do I enter the venue?',
+    a: 'Open "My Bookings" and tap "View Booking" to access your individual QR passes. Present each QR code at the venue gate for scanning.',
+  },
+  {
+    q: 'Can I cancel my booking and get a refund?',
+    a: 'Yes! You can cancel any confirmed booking from "My Bookings" before the event start time. Your seats are released immediately and a full refund in ₹ is initiated.',
+  },
+  {
+    q: 'Is parking available at the venue?',
+    a: 'Paid valet and mall/stadium parking are available at the venue. We recommend arriving 45 minutes prior to showtime.',
+  },
+];
+
+export default function EventDetailPage() {
+  const { id } = useParams();
+  const { user } = useAuth();
+
+  const [event, setEvent] = useState(null);
+  const [existingTicketsForEvent, setExistingTicketsForEvent] = useState(0);
+  const [tickets, setTickets] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [bookedSuccess, setBookedSuccess] = useState(null);
+  const [openFaq, setOpenFaq] = useState(0);
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true);
+      try {
+        const [evRes, myBookingsRes] = await Promise.all([
+          eventsApi.getById(id),
+          bookingsApi.myBookings(),
+        ]);
+        setEvent(evRes.event);
+        const alreadyBooked = (myBookingsRes.bookings || [])
+          .filter((b) => b.eventId === id && b.status === 'CONFIRMED')
+          .reduce((sum, b) => sum + b.tickets, 0);
+        setExistingTicketsForEvent(alreadyBooked);
+      } catch (err) {
+        setFeedback({ type: 'error', message: err.message });
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [id]);
+
+  if (loading) {
+    return <div className="py-20 text-center text-zinc-400">Loading event details...</div>;
+  }
+
+  if (!event) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <p className="text-zinc-400">Event not found.</p>
+        <Link to="/" className="mt-4 inline-block text-sm font-semibold text-violet-400">
+          ← Back to Events
+        </Link>
+      </div>
+    );
+  }
+
+  const hasStarted = new Date(event.dateTime) <= new Date();
+  const isSoldOut = event.seatsAvailable <= 0;
+  const remainingAccountAllowance = Math.max(0, 6 - existingTicketsForEvent);
+  const maxSelectable = Math.min(6, remainingAccountAllowance, event.seatsAvailable);
+  const isDisabled = hasStarted || isSoldOut || remainingAccountAllowance === 0 || bookingBusy;
+
+  const organizer =
+    ORGANIZER_BY_CATEGORY[event.category?.toLowerCase()] || ORGANIZER_BY_CATEGORY.concert;
+  const mapQuery = encodeURIComponent(event.venue);
+
+  async function completeDirectBooking(qty) {
+    const data = await eventsApi.book(event.id, qty);
+    setBookedSuccess(data.booking);
+    setExistingTicketsForEvent((prev) => prev + qty);
+    setEvent((prev) => ({ ...prev, seatsAvailable: prev.seatsAvailable - qty }));
+    setTickets(1);
+    setFeedback({
+      type: 'success',
+      message: `Booked ${qty} ticket(s) — ${qty} unique QR pass(es) generated in My Bookings!`,
+    });
+  }
+
+  async function handleBookNow() {
+    if (isDisabled) return;
+    setBookingBusy(true);
+    setFeedback(null);
+    setBookedSuccess(null);
+
+    try {
+      let order;
+      try {
+        order = await paymentsApi.createOrder(event.id, tickets);
+      } catch (orderErr) {
+        if (orderErr.message?.toLowerCase().includes('not configured')) {
+          await completeDirectBooking(tickets);
+          setBookingBusy(false);
+          return;
+        }
+        throw orderErr;
+      }
+
+      if (!window.Razorpay) {
+        await completeDirectBooking(tickets);
+        setBookingBusy(false);
+        return;
+      }
+
+      const options = {
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'TicketBox',
+        description: `${tickets} ticket(s) for ${order.eventName}`,
+        order_id: order.orderId,
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+        },
+        theme: { color: '#7c3aed' },
+        handler: async (response) => {
+          try {
+            const data = await paymentsApi.verifyAndBook({
+              eventId: event.id,
+              tickets,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setBookedSuccess(data.booking);
+            setExistingTicketsForEvent((prev) => prev + tickets);
+            setEvent((prev) => ({
+              ...prev,
+              seatsAvailable: prev.seatsAvailable - tickets,
+            }));
+            setTickets(1);
+            setFeedback({
+              type: 'success',
+              message: `Payment verified! ${tickets} unique QR pass(es) generated in My Bookings.`,
+            });
+          } catch (verifyErr) {
+            setFeedback({ type: 'error', message: verifyErr.message });
+          } finally {
+            setBookingBusy(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setBookingBusy(false),
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp) => {
+        setFeedback({
+          type: 'error',
+          message: resp.error?.description || 'Payment failed. Please try again.',
+        });
+        setBookingBusy(false);
+      });
+      rzp.open();
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message });
+      setBookingBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <Link
+        to="/"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-zinc-400 transition hover:text-white"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to all events
+      </Link>
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        {/* LEFT SCROLLABLE COLUMN */}
+        <div className="space-y-8 lg:col-span-2">
+          {/* Poster Hero */}
+          <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">
+            <div className="relative h-64 w-full bg-zinc-800 sm:h-80">
+              {event.imageUrl ? (
+                <img
+                  src={event.imageUrl}
+                  alt={event.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-700/60 to-zinc-900">
+                  <Sparkles className="h-12 w-12 text-white/40" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
+              <div className="absolute bottom-5 left-6 right-6">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-xs font-semibold capitalize text-violet-200 backdrop-blur-md">
+                    {event.category}
+                  </span>
+                  <span className="rounded-full bg-black/60 px-2.5 py-1 font-mono text-xs text-zinc-300 backdrop-blur-md">
+                    {event.eventCode}
+                  </span>
+                </div>
+                <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+                  {event.name}
+                </h1>
+              </div>
+            </div>
+          </div>
+
+          {/* Everything You Need to Know */}
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
+              <Info className="h-5 w-5 text-violet-400" />
+              Everything You Need to Know
+            </h2>
+            <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
+                <p className="text-xs uppercase tracking-wider text-zinc-500">Doors Open</p>
+                <p className="mt-1 font-semibold text-zinc-200">45 mins before showtime</p>
+              </div>
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
+                <p className="text-xs uppercase tracking-wider text-zinc-500">Ticket Limit</p>
+                <p className="mt-1 font-semibold text-zinc-200">Min 1, Max 6 per account</p>
+              </div>
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
+                <p className="text-xs uppercase tracking-wider text-zinc-500">Entry Pass</p>
+                <p className="mt-1 font-semibold text-zinc-200">
+                  Individual QR code per ticket (shareable)
+                </p>
+              </div>
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
+                <p className="text-xs uppercase tracking-wider text-zinc-500">Cancellation</p>
+                <p className="mt-1 font-semibold text-zinc-200">
+                  Full ₹ refund before event start
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Event Organizers */}
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
+              <ShieldCheck className="h-5 w-5 text-violet-400" />
+              Event Organizers
+            </h2>
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="font-bold text-white">{organizer.name}</p>
+                <p className="mt-1 text-sm text-zinc-400">{organizer.about}</p>
+                <p className="mt-2 text-xs text-violet-300">Support: {organizer.email}</p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Verified Host
+              </span>
+            </div>
+          </section>
+
+          {/* Venue & Map */}
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                <MapPin className="h-5 w-5 text-violet-400" />
+                Venue & Map
+              </h2>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-violet-300 hover:text-violet-200"
+              >
+                Open in Google Maps
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+            <p className="mb-4 text-sm text-zinc-300">{event.venue}</p>
+            <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+              <iframe
+                title={`Map for ${event.venue}`}
+                src={`https://maps.google.com/maps?q=${mapQuery}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
+                className="h-64 w-full border-0"
+                loading="lazy"
+              />
+            </div>
+          </section>
+
+          {/* Previously Asked Questions */}
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
+              <HelpCircle className="h-5 w-5 text-violet-400" />
+              Previously Asked Questions
+            </h2>
+            <div className="space-y-2.5">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/70"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                      className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-semibold text-white"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-zinc-400 transition ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="border-t border-zinc-800/70 px-4 py-3 text-sm text-zinc-400">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT STICKY BOOKING SIDEBAR */}
+        <aside className="lg:sticky lg:top-24">
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl shadow-black/40">
+            <h2 className="text-lg font-bold text-white">Book Your Passes</h2>
+            <p className="mt-0.5 text-xs text-zinc-400">
+              Instant confirmation • Separate QR per ticket
+            </p>
+
+            <div className="mt-5 space-y-3 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 text-sm">
+              <p className="flex items-center gap-2.5 text-zinc-300">
+                <CalendarDays className="h-4 w-4 shrink-0 text-violet-400" />
+                <span>{new Date(event.dateTime).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              </p>
+              <p className="flex items-center gap-2.5 text-zinc-300">
+                <Clock className="h-4 w-4 shrink-0 text-violet-400" />
+                <span>{new Date(event.dateTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+              </p>
+              <p className="flex items-center gap-2.5 text-zinc-300">
+                <MapPin className="h-4 w-4 shrink-0 text-violet-400" />
+                <span>{event.venue}</span>
+              </p>
+              <p className="flex items-center gap-2.5 text-zinc-300">
+                <Users className="h-4 w-4 shrink-0 text-violet-400" />
+                <span>
+                  {isSoldOut ? (
+                    <span className="font-semibold text-rose-400">Sold Out</span>
+                  ) : (
+                    `${event.seatsAvailable} seats left`
+                  )}
+                </span>
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  How many people? (1–6)
+                </span>
+                {existingTicketsForEvent > 0 && (
+                  <span className="text-xs text-amber-300">
+                    {existingTicketsForEvent}/6 booked
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-6 gap-2">
+                {[1, 2, 3, 4, 5, 6].map((num) => {
+                  const unavailable = num > maxSelectable || hasStarted || isSoldOut;
+                  const active = tickets === num && !unavailable;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      disabled={unavailable}
+                      onClick={() => setTickets(num)}
+                      className={`rounded-xl py-2.5 text-sm font-bold transition ${
+                        active
+                          ? 'bg-violet-600 text-white shadow-md shadow-violet-600/30'
+                          : 'border border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-30'
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-4">
+              <div>
+                <p className="text-xs text-zinc-400">
+                  {tickets} × ₹{event.ticketPrice.toFixed(2)}
+                </p>
+                <p className="text-2xl font-extrabold text-white">
+                  ₹{(event.ticketPrice * tickets).toFixed(2)}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isDisabled}
+                onClick={handleBookNow}
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:from-zinc-700 disabled:to-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
+              >
+                <Ticket className="h-4 w-4" />
+                <span>
+                  {hasStarted
+                    ? 'Event Started'
+                    : isSoldOut
+                    ? 'Sold Out'
+                    : remainingAccountAllowance === 0
+                    ? 'Limit Reached (6)'
+                    : bookingBusy
+                    ? 'Processing...'
+                    : 'Book Now'}
+                </span>
+              </button>
+            </div>
+
+            {feedback && (
+              <div
+                className={`mt-4 rounded-2xl border px-4 py-3 text-xs font-medium ${
+                  feedback.type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                }`}
+              >
+                {feedback.message}
+              </div>
+            )}
+
+            {bookedSuccess && (
+              <Link
+                to="/my-bookings"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                View My {bookedSuccess.tickets} QR Pass(es)
+              </Link>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

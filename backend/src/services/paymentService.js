@@ -11,6 +11,10 @@ const bookingService = require('./bookingService');
 async function createOrder(eventId, tickets) {
   const client = getRazorpayClient();
 
+  if (tickets > 6) {
+    throw new AppError('Maximum 6 tickets can be purchased per account for an event.', 400);
+  }
+
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) {
     throw new AppError('Event not found.', 404);

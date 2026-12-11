@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CalendarDays, MapPin, Users, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, MapPin, Users, Sparkles, ArrowUpRight } from 'lucide-react';
 
 const CATEGORY_GRADIENTS = {
   concert: 'from-violet-600/80 via-fuchsia-600/60 to-zinc-900',
@@ -15,12 +15,9 @@ const CATEGORY_PILLS = {
   theatre: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
 };
 
-export default function EventCard({ event, onBook, bookingBusy }) {
-  const [tickets, setTickets] = useState(1);
-
+export default function EventCard({ event }) {
   const hasStarted = new Date(event.dateTime) <= new Date();
   const isSoldOut = event.seatsAvailable <= 0;
-  const isDisabled = hasStarted || isSoldOut || bookingBusy;
 
   const catKey = event.category?.toLowerCase();
   const fallbackGradient =
@@ -28,17 +25,13 @@ export default function EventCard({ event, onBook, bookingBusy }) {
   const pillStyle =
     CATEGORY_PILLS[catKey] || 'bg-zinc-700/60 text-zinc-200 border-zinc-600';
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    if (!isDisabled) {
-      onBook(event.id, Number(tickets));
-    }
-  }
-
   return (
-    <div className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/90 shadow-lg transition duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-violet-950/40">
+    <Link
+      to={`/events/${event.id}`}
+      className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/90 shadow-lg transition duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-violet-950/40"
+    >
       <div>
-        <div className="relative h-48 w-full overflow-hidden bg-zinc-800">
+        <div className="relative h-52 w-full overflow-hidden bg-zinc-800">
           {event.imageUrl ? (
             <img
               src={event.imageUrl}
@@ -92,7 +85,9 @@ export default function EventCard({ event, onBook, bookingBusy }) {
           <p className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-zinc-500" />
             <span>
-              {isSoldOut ? (
+              {hasStarted ? (
+                <span className="font-semibold text-zinc-500">Event Started</span>
+              ) : isSoldOut ? (
                 <span className="font-semibold text-rose-400">Sold Out</span>
               ) : (
                 <span className="text-zinc-300">{event.seatsAvailable} seats available</span>
@@ -102,37 +97,17 @@ export default function EventCard({ event, onBook, bookingBusy }) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 border-t border-zinc-800/80 px-5 py-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[11px] uppercase tracking-wider text-zinc-500">Starts at</span>
-            <p className="text-xl font-bold text-white">₹{event.ticketPrice.toFixed(2)}</p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label htmlFor={`qty-${event.id}`} className="sr-only">
-              Tickets
-            </label>
-            <input
-              id={`qty-${event.id}`}
-              type="number"
-              min={1}
-              max={Math.max(1, event.seatsAvailable)}
-              value={tickets}
-              disabled={isDisabled}
-              onChange={(e) => setTickets(Math.max(1, Number(e.target.value)))}
-              className="w-16 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-center text-sm font-semibold text-white focus:border-violet-500 focus:outline-none disabled:opacity-40"
-            />
-            <button
-              type="submit"
-              disabled={isDisabled}
-              className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-violet-600/20 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:from-zinc-700 disabled:to-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
-            >
-              {hasStarted ? 'Started' : isSoldOut ? 'Sold Out' : 'Book'}
-            </button>
-          </div>
+      <div className="mt-5 flex items-center justify-between border-t border-zinc-800/80 px-5 py-4">
+        <div>
+          <span className="text-[11px] uppercase tracking-wider text-zinc-500">Starts at</span>
+          <p className="text-xl font-bold text-white">₹{event.ticketPrice.toFixed(2)}</p>
         </div>
-      </form>
-    </div>
+
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-violet-300 transition group-hover:text-violet-200">
+          View Details
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
+      </div>
+    </Link>
   );
 }

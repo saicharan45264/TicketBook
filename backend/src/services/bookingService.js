@@ -8,6 +8,35 @@ function ensureEventHasNotStarted(event, message) {
   }
 }
 
+const MAX_TICKETS_PER_ACCOUNT = 6;
+
+async function ensureWithinAccountLimit(tx, userId, eventId, requestedTickets) {
+  if (requestedTickets > MAX_TICKETS_PER_ACCOUNT) {
+    throw new AppError(
+      `Maximum ${MAX_TICKETS_PER_ACCOUNT} tickets can be purchased per account for an event.`,
+      400
+    );
+  }
+
+  const agg = await tx.booking.aggregate({
+    where: {
+      userId,
+      eventId,
+      status: 'CONFIRMED',
+    },
+    _sum: { tickets: true },
+  });
+
+  const existingTickets = agg._sum.tickets || 0;
+  if (existingTickets + requestedTickets > MAX_TICKETS_PER_ACCOUNT) {
+    const remaining = Math.max(0, MAX_TICKETS_PER_ACCOUNT - existingTickets);
+    throw new AppError(
+      `Maximum ${MAX_TICKETS_PER_ACCOUNT} tickets allowed per account. You can book ${remaining} more ticket(s) for this event.`,
+      400
+    );
+  }
+}
+
 /**
  * Atomically books tickets for an upcoming event inside a database transaction.
  */
@@ -19,6 +48,7 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
     }
 
     ensureEventHasNotStarted(event, 'Cannot book tickets for a past or already started event.');
+    await ensureWithinAccountLimit(tx, userId, eventId, tickets);
 
     const updated = await tx.event.updateMany({
       where: {

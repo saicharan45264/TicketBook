@@ -1,84 +1,76 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect } from 'vitest';
 import EventCard from '../components/EventCard';
 
 describe('EventCard', () => {
   const futureTime = new Date(Date.now() + 86400000).toISOString();
   const pastTime = new Date(Date.now() - 86400000).toISOString();
 
-  it('renders event details and calls onBook with selected ticket count', () => {
-    const onBook = vi.fn();
+  it('renders event details and links to the event detail page without an inline Book button', () => {
     render(
-      <EventCard
-        event={{
-          id: '1',
-          eventCode: 'EVT-1',
-          name: 'Jazz Night',
-          venue: 'Blue Note',
-          category: 'concert',
-          dateTime: futureTime,
-          ticketPrice: 50,
-          seatsAvailable: 10,
-        }}
-        onBook={onBook}
-        bookingBusy={false}
-      />
+      <MemoryRouter>
+        <EventCard
+          event={{
+            id: 'evt-1',
+            eventCode: 'HYD-1',
+            name: 'Jazz Night Hyderabad',
+            venue: 'Shilpakala Vedika',
+            category: 'concert',
+            dateTime: futureTime,
+            ticketPrice: 499,
+            seatsAvailable: 10,
+          }}
+        />
+      </MemoryRouter>
     );
 
-    expect(screen.getByText('Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText('Jazz Night Hyderabad')).toBeInTheDocument();
     expect(screen.getByText('10 seats available')).toBeInTheDocument();
-
-    const input = screen.getByLabelText('Tickets');
-    fireEvent.change(input, { target: { value: '3' } });
-
-    const btn = screen.getByRole('button', { name: 'Book' });
-    expect(btn).not.toBeDisabled();
-    fireEvent.click(btn);
-
-    expect(onBook).toHaveBeenCalledWith('1', 3);
+    expect(screen.getByText('₹499.00')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /book/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/events/evt-1');
   });
 
-  it('disables booking when event is sold out', () => {
+  it('shows Sold Out badge when seatsAvailable is 0', () => {
     render(
-      <EventCard
-        event={{
-          id: '2',
-          eventCode: 'EVT-2',
-          name: 'Sold Out Show',
-          venue: 'Arena',
-          category: 'sports',
-          dateTime: futureTime,
-          ticketPrice: 80,
-          seatsAvailable: 0,
-        }}
-        onBook={vi.fn()}
-        bookingBusy={false}
-      />
+      <MemoryRouter>
+        <EventCard
+          event={{
+            id: 'evt-2',
+            eventCode: 'HYD-2',
+            name: 'Sold Out Show',
+            venue: 'Arena',
+            category: 'sports',
+            dateTime: futureTime,
+            ticketPrice: 799,
+            seatsAvailable: 0,
+          }}
+        />
+      </MemoryRouter>
     );
 
-    const btn = screen.getByRole('button', { name: 'Sold Out' });
-    expect(btn).toBeDisabled();
+    expect(screen.getByText('Sold Out')).toBeInTheDocument();
   });
 
-  it('disables booking when event has already started', () => {
+  it('shows Event Started badge when event has already started', () => {
     render(
-      <EventCard
-        event={{
-          id: '3',
-          eventCode: 'EVT-3',
-          name: 'Past Show',
-          venue: 'Hall',
-          category: 'theatre',
-          dateTime: pastTime,
-          ticketPrice: 40,
-          seatsAvailable: 20,
-        }}
-        onBook={vi.fn()}
-        bookingBusy={false}
-      />
+      <MemoryRouter>
+        <EventCard
+          event={{
+            id: 'evt-3',
+            eventCode: 'HYD-3',
+            name: 'Past Show',
+            venue: 'Hall',
+            category: 'theatre',
+            dateTime: pastTime,
+            ticketPrice: 399,
+            seatsAvailable: 20,
+          }}
+        />
+      </MemoryRouter>
     );
 
-    const btn = screen.getByRole('button', { name: 'Started' });
-    expect(btn).toBeDisabled();
+    expect(screen.getByText('Event Started')).toBeInTheDocument();
   });
 });

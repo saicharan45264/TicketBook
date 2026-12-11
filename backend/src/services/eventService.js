@@ -44,6 +44,10 @@ async function listUpcomingEvents() {
   });
 }
 
+async function getEventById(id) {
+  return findEventOrFail(id);
+}
+
 async function searchEvents({ name, venue, category, startDate, endDate, minPrice, maxPrice }) {
   const where = {};
 
@@ -117,6 +121,7 @@ async function addSeats(id, seats) {
 module.exports = {
   createEvent,
   listUpcomingEvents,
+  getEventById,
   searchEvents,
   updateEvent,
   deleteEvent,
