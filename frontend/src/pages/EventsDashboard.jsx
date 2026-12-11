@@ -58,15 +58,42 @@ export default function EventsDashboard() {
     loadUpcoming();
   }
 
+  async function completeDirectBooking(eventId, tickets) {
+    const data = await eventsApi.book(eventId, tickets);
+    setFeedback({
+      type: 'success',
+      message: `Booked ${tickets} ticket(s) for "${data.booking.event.name}" — Total: ₹${data.booking.totalPrice.toFixed(2)}`,
+    });
+    setEvents((prev) =>
+      prev.map((ev) =>
+        ev.id === eventId
+          ? { ...ev, seatsAvailable: ev.seatsAvailable - tickets }
+          : ev
+      )
+    );
+  }
+
   async function handleBook(eventId, tickets) {
     setBookingBusy(true);
     setFeedback(null);
     try {
-      if (!window.Razorpay) {
-        throw new Error('Razorpay Checkout SDK failed to load. Please refresh the page.');
+      let order;
+      try {
+        order = await paymentsApi.createOrder(eventId, tickets);
+      } catch (orderErr) {
+        if (orderErr.message?.toLowerCase().includes('not configured')) {
+          await completeDirectBooking(eventId, tickets);
+          setBookingBusy(false);
+          return;
+        }
+        throw orderErr;
       }
 
-      const order = await paymentsApi.createOrder(eventId, tickets);
+      if (!window.Razorpay) {
+        await completeDirectBooking(eventId, tickets);
+        setBookingBusy(false);
+        return;
+      }
 
       const options = {
         key: order.keyId,

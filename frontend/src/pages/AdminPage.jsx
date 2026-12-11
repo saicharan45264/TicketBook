@@ -62,7 +62,10 @@ export default function AdminPage() {
   }
 
   function startEdit(ev) {
-    const localDt = new Date(ev.dateTime).toISOString().slice(0, 16);
+    const dt = new Date(ev.dateTime);
+    const localDt = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
     setEditingId(ev.id);
     setForm({
       eventCode: ev.eventCode,
@@ -73,6 +76,7 @@ export default function AdminPage() {
       ticketPrice: String(ev.ticketPrice),
       seatsAvailable: String(ev.seatsAvailable),
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function handleDelete(id) {

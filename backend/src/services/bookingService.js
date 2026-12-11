@@ -58,7 +58,10 @@ async function bookTickets(userId, eventId, tickets, paymentMeta = {}) {
 async function getMyBookings(userId) {
   return prisma.booking.findMany({
     where: { userId },
-    include: { event: true },
+    include: {
+      event: true,
+      user: { select: { id: true, name: true, email: true } },
+    },
     orderBy: { bookedAt: 'desc' },
   });
 }
