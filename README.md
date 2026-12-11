@@ -62,7 +62,7 @@ npx prisma migrate dev
 node prisma/seed.js
 npm run dev
 ```
-The API runs at `http://localhost:5000`.
+The API runs at `http://localhost:5001`.
 
 ### 3. Frontend Setup
 In a separate terminal:
@@ -71,7 +71,7 @@ cd frontend
 npm install
 npm run dev
 ```
-The React SPA runs at `http://localhost:5173` (proxying `/api` to `http://localhost:5000`).
+The React SPA runs at `http://localhost:5173` (proxying `/api` to `http://localhost:5001`).
 
 ### Demo Accounts (from `seed.js`)
 - **Admin:** `admin@ticketbox.dev` / `Admin123!`
