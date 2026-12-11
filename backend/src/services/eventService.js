@@ -1,6 +1,14 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
 
+async function findEventOrFail(id) {
+  const existing = await prisma.event.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError('Event not found.', 404);
+  }
+  return existing;
+}
+
 /**
  * Ensures an eventCode is unique (optionally excluding an event ID on update).
  */
@@ -65,10 +73,7 @@ async function searchEvents({ name, venue, category, startDate, endDate, minPric
 }
 
 async function updateEvent(id, data) {
-  const existing = await prisma.event.findUnique({ where: { id } });
-  if (!existing) {
-    throw new AppError('Event not found.', 404);
-  }
+  await findEventOrFail(id);
 
   if (data.eventCode) {
     await ensureUniqueEventCode(data.eventCode.trim(), id);
@@ -90,18 +95,12 @@ async function updateEvent(id, data) {
 }
 
 async function deleteEvent(id) {
-  const existing = await prisma.event.findUnique({ where: { id } });
-  if (!existing) {
-    throw new AppError('Event not found.', 404);
-  }
+  await findEventOrFail(id);
   await prisma.event.delete({ where: { id } });
 }
 
 async function addSeats(id, seats) {
-  const existing = await prisma.event.findUnique({ where: { id } });
-  if (!existing) {
-    throw new AppError('Event not found.', 404);
-  }
+  await findEventOrFail(id);
 
   return prisma.event.update({
     where: { id },

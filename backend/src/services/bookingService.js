@@ -1,6 +1,12 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
 
+function ensureEventHasNotStarted(event, message) {
+  if (new Date(event.dateTime) <= new Date()) {
+    throw new AppError(message, 400);
+  }
+}
+
 /**
  * Atomically books tickets for an upcoming event inside a database transaction.
  */
@@ -11,9 +17,7 @@ async function bookTickets(userId, eventId, tickets) {
       throw new AppError('Event not found.', 404);
     }
 
-    if (new Date(event.dateTime) <= new Date()) {
-      throw new AppError('Cannot book tickets for a past or already started event.', 400);
-    }
+    ensureEventHasNotStarted(event, 'Cannot book tickets for a past or already started event.');
 
     const updated = await tx.event.updateMany({
       where: {
@@ -79,9 +83,7 @@ async function cancelBooking(userId, bookingId) {
       throw new AppError('Booking has already been cancelled.', 400);
     }
 
-    if (new Date(booking.event.dateTime) <= new Date()) {
-      throw new AppError('Cannot cancel a booking after the event has started.', 400);
-    }
+    ensureEventHasNotStarted(booking.event, 'Cannot cancel a booking after the event has started.');
 
     const updatedBooking = await tx.booking.update({
       where: { id: bookingId },
