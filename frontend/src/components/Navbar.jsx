@@ -21,7 +21,10 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white">
+        <Link
+          to={isAdmin ? '/admin' : '/'}
+          className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white"
+        >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-md shadow-violet-600/30">
             <Ticket className="h-5 w-5" />
           </span>
@@ -33,15 +36,18 @@ export default function Navbar() {
 
         {isAuthenticated && (
           <nav className="flex items-center gap-1 sm:gap-2">
-            <NavLink to="/" className={linkClass} end>
-              <Calendar className="h-4 w-4" />
-              <span>Events</span>
-            </NavLink>
-            <NavLink to="/my-bookings" className={linkClass}>
-              <BookmarkCheck className="h-4 w-4" />
-              <span>My Bookings</span>
-            </NavLink>
-            {isAdmin && (
+            {!isAdmin ? (
+              <>
+                <NavLink to="/" className={linkClass} end>
+                  <Calendar className="h-4 w-4" />
+                  <span>Events</span>
+                </NavLink>
+                <NavLink to="/my-bookings" className={linkClass}>
+                  <BookmarkCheck className="h-4 w-4" />
+                  <span>My Bookings</span>
+                </NavLink>
+              </>
+            ) : (
               <NavLink to="/admin" className={linkClass}>
                 <ShieldCheck className="h-4 w-4" />
                 <span>Admin</span>

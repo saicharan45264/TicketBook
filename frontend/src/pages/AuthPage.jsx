@@ -19,12 +19,11 @@ export default function AuthPage({ initialMode = 'login' }) {
     setError('');
     setLoading(true);
     try {
-      if (mode === 'login') {
-        await login({ email, password });
-      } else {
-        await register({ name, email, password });
-      }
-      navigate('/');
+      const loggedInUser =
+        mode === 'login'
+          ? await login({ email, password })
+          : await register({ name, email, password });
+      navigate(loggedInUser?.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -36,8 +35,8 @@ export default function AuthPage({ initialMode = 'login' }) {
     setError('');
     setLoading(true);
     try {
-      await login({ email: demoEmail, password: demoPassword });
-      navigate('/');
+      const loggedInUser = await login({ email: demoEmail, password: demoPassword });
+      navigate(loggedInUser?.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err.message);
     } finally {
