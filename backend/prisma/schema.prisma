@@ -17,6 +17,13 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum RefundStatus {
+  NONE
+  PENDING
+  REFUNDED
+  FAILED
+}
+
 model User {
   id           String    @id @default(uuid())
   name         String
@@ -55,6 +62,10 @@ model Booking {
   status            BookingStatus @default(CONFIRMED)
   razorpayOrderId   String?       @map("razorpay_order_id")
   razorpayPaymentId String?       @map("razorpay_payment_id")
+  refundStatus      RefundStatus  @default(NONE) @map("refund_status")
+  refundAmount      Float         @default(0) @map("refund_amount")
+  razorpayRefundId  String?       @map("razorpay_refund_id")
+  refundedAt        DateTime?     @map("refunded_at")
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)

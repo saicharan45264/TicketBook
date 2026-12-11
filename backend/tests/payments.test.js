@@ -3,11 +3,15 @@ const request = require('supertest');
 const env = require('../src/config/env');
 
 const mockOrdersCreate = jest.fn();
+const mockPaymentsRefund = jest.fn();
 
 jest.mock('razorpay', () => {
   return jest.fn().mockImplementation(() => ({
     orders: {
       create: mockOrdersCreate,
+    },
+    payments: {
+      refund: mockPaymentsRefund,
     },
   }));
 });
@@ -23,6 +27,7 @@ describe('Payments API (/api/payments - Razorpay INR)', () => {
   beforeEach(async () => {
     await resetDatabase();
     mockOrdersCreate.mockReset();
+    mockPaymentsRefund.mockReset();
 
     env.razorpayKeyId = 'rzp_test_123456';
     env.razorpayKeySecret = 'rzp_secret_123456';
@@ -140,6 +145,88 @@ describe('Payments API (/api/payments - Razorpay INR)', () => {
 
       const unchanged = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
       expect(unchanged.seatsAvailable).toBe(10);
+    });
+  });
+
+  describe('POST /api/bookings/:id/cancel (Razorpay refund)', () => {
+    it('calls Razorpay payments.refund and records razorpayRefundId on cancellation', async () => {
+      const orderId = 'order_refund_1';
+      const paymentId = 'pay_refund_1';
+      const signature = crypto
+        .createHmac('sha256', env.razorpayKeySecret)
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+
+      const bookRes = await request(app)
+        .post('/api/payments/verify-and-book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventId: upcomingEvent.id,
+          tickets: 2,
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+        });
+
+      mockPaymentsRefund.mockResolvedValue({
+        id: 'rfnd_test_001',
+        status: 'processed',
+      });
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(200);
+      expect(mockPaymentsRefund).toHaveBeenCalledWith(
+        paymentId,
+        expect.objectContaining({
+          amount: 99800,
+        })
+      );
+      expect(cancelRes.body.booking).toMatchObject({
+        status: 'CANCELLED',
+        refundStatus: 'REFUNDED',
+        refundAmount: 998,
+        razorpayRefundId: 'rfnd_test_001',
+      });
+
+      const restoredEvent = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
+      expect(restoredEvent.seatsAvailable).toBe(10);
+    });
+
+    it('keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails', async () => {
+      const orderId = 'order_refund_fail';
+      const paymentId = 'pay_refund_fail';
+      const signature = crypto
+        .createHmac('sha256', env.razorpayKeySecret)
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+
+      const bookRes = await request(app)
+        .post('/api/payments/verify-and-book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventId: upcomingEvent.id,
+          tickets: 2,
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+        });
+
+      mockPaymentsRefund.mockRejectedValue(new Error('Razorpay gateway timeout'));
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(502);
+
+      const booking = await prisma.booking.findUnique({ where: { id: bookRes.body.booking.id } });
+      expect(booking.status).toBe('CONFIRMED');
+
+      const ev = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
+      expect(ev.seatsAvailable).toBe(8);
     });
   });
 });
