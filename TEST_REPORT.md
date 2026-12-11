@@ -71,11 +71,15 @@ Tests:       30 passed, 30 total
 Command: `cd frontend && npm test`
 
 ```text
- ✓ src/test/EventCard.test.jsx (3 tests) 124ms
+ ✓ src/test/EventCard.test.jsx (3 tests)
    ✓ EventCard > renders event details and calls onBook with selected ticket count
    ✓ EventCard > disables booking when event is sold out
    ✓ EventCard > disables booking when event has already started
 
-Test Files  1 passed (1)
-     Tests  3 passed (3)
+ ✓ src/test/MyBookingsPage.test.jsx (2 tests)
+   ✓ MyBookingsPage > separates cancelled bookings and toggles to show only cancelled bookings
+   ✓ MyBookingsPage > blurs QR code and shows cancellation notice when viewing a cancelled booking
+
+Test Files  2 passed (2)
+     Tests  5 passed (5)
 ```

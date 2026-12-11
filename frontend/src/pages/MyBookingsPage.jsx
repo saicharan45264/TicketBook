@@ -8,6 +8,7 @@ export default function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [showCancelledOnly, setShowCancelledOnly] = useState(false);
 
   async function loadBookings() {
     setLoading(true);
@@ -63,13 +64,37 @@ export default function MyBookingsPage() {
     });
   }
 
+  const activeBookings = bookings.filter((b) => b.status !== 'CANCELLED');
+  const cancelledBookings = bookings.filter((b) => b.status === 'CANCELLED');
+  const displayedBookings = showCancelledOnly ? cancelledBookings : activeBookings;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">My Bookings</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Review your confirmed tickets, view your entry QR pass, or cancel before an event begins.
-        </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {showCancelledOnly ? 'Cancelled Bookings' : 'My Bookings'}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {showCancelledOnly
+              ? 'Viewing your cancelled bookings and refund details.'
+              : 'Review your confirmed tickets, view your entry QR pass, or cancel before an event begins.'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCancelledOnly((prev) => !prev)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            showCancelledOnly
+              ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {showCancelledOnly
+            ? `Active Bookings (${activeBookings.length})`
+            : `View Cancelled Bookings (${cancelledBookings.length})`}
+        </button>
       </div>
 
       {feedback && (
@@ -86,13 +111,15 @@ export default function MyBookingsPage() {
 
       {loading ? (
         <div className="py-12 text-center text-slate-500">Loading your bookings...</div>
-      ) : bookings.length === 0 ? (
+      ) : displayedBookings.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-slate-500">
-          You have not booked any tickets yet.
+          {showCancelledOnly
+            ? 'You have no cancelled bookings.'
+            : 'You have no active bookings.'}
         </div>
       ) : (
         <div className="space-y-4">
-          {bookings.map((booking) => {
+          {displayedBookings.map((booking) => {
             const eventStarted = new Date(booking.event.dateTime) <= new Date();
             const canCancel = booking.status === 'CONFIRMED' && !eventStarted;
 
@@ -215,18 +242,34 @@ export default function MyBookingsPage() {
             </p>
 
             <div className="my-5 flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-5">
-              <div className="rounded-xl bg-white p-3 shadow-sm">
-                <QRCodeSVG
-                  value={buildQrPayload(selectedBooking)}
-                  size={176}
-                  level="M"
-                />
+              <div className="relative rounded-xl bg-white p-3 shadow-sm">
+                <div
+                  data-testid="booking-qr-wrapper"
+                  className={
+                    selectedBooking.status === 'CANCELLED'
+                      ? 'pointer-events-none select-none opacity-40 blur-sm'
+                      : ''
+                  }
+                >
+                  <QRCodeSVG
+                    value={buildQrPayload(selectedBooking)}
+                    size={176}
+                    level="M"
+                  />
+                </div>
+                {selectedBooking.status === 'CANCELLED' && (
+                  <div className="absolute inset-0 flex items-center justify-center p-3">
+                    <span className="rounded-lg bg-rose-600/95 px-3 py-1.5 text-center text-xs font-bold uppercase tracking-wide text-white shadow">
+                      This order has been cancelled
+                    </span>
+                  </div>
+                )}
               </div>
               <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-600">
                 <ShieldCheck className="h-4 w-4 text-indigo-600" />
                 {selectedBooking.status === 'CONFIRMED'
                   ? 'Scan at venue entrance to verify & admit attendee'
-                  : 'Booking cancelled — invalid for venue entry'}
+                  : 'This order has been cancelled — QR pass is disabled'}
               </p>
             </div>
 
