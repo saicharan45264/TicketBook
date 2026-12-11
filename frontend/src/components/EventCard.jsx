@@ -66,7 +66,7 @@ export default function EventCard({ event, onBook, bookingBusy }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <span className="text-xs text-slate-500">Price / ticket</span>
-            <p className="text-xl font-bold text-slate-900">${event.ticketPrice.toFixed(2)}</p>
+            <p className="text-xl font-bold text-slate-900">₹{event.ticketPrice.toFixed(2)}</p>
           </div>
 
           <div className="flex items-center gap-2">

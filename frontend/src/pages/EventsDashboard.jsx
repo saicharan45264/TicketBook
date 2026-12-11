@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Search, RotateCcw } from 'lucide-react';
-import { eventsApi } from '../api/client';
+import { eventsApi, paymentsApi } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import EventCard from '../components/EventCard';
 
 const INITIAL_FILTERS = {
@@ -14,6 +15,7 @@ const INITIAL_FILTERS = {
 };
 
 export default function EventsDashboard() {
+  const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
@@ -60,21 +62,68 @@ export default function EventsDashboard() {
     setBookingBusy(true);
     setFeedback(null);
     try {
-      const data = await eventsApi.book(eventId, tickets);
-      setFeedback({
-        type: 'success',
-        message: `Booked ${tickets} ticket(s) for "${data.booking.event.name}" — Total: $${data.booking.totalPrice.toFixed(2)}`,
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout SDK failed to load. Please refresh the page.');
+      }
+
+      const order = await paymentsApi.createOrder(eventId, tickets);
+
+      const options = {
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'TicketBox',
+        description: `${tickets} ticket(s) for ${order.eventName}`,
+        order_id: order.orderId,
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+        },
+        theme: { color: '#4f46e5' },
+        handler: async (response) => {
+          try {
+            const data = await paymentsApi.verifyAndBook({
+              eventId,
+              tickets,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setFeedback({
+              type: 'success',
+              message: `Payment verified! Booked ${tickets} ticket(s) for "${data.booking.event.name}" — Total: ₹${data.booking.totalPrice.toFixed(2)}`,
+            });
+            setEvents((prev) =>
+              prev.map((ev) =>
+                ev.id === eventId
+                  ? { ...ev, seatsAvailable: ev.seatsAvailable - tickets }
+                  : ev
+              )
+            );
+          } catch (verifyErr) {
+            setFeedback({ type: 'error', message: verifyErr.message });
+          } finally {
+            setBookingBusy(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setBookingBusy(false);
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp) => {
+        setFeedback({
+          type: 'error',
+          message: resp.error?.description || 'Payment failed. Please try again.',
+        });
+        setBookingBusy(false);
       });
-      setEvents((prev) =>
-        prev.map((ev) =>
-          ev.id === eventId
-            ? { ...ev, seatsAvailable: ev.seatsAvailable - tickets }
-            : ev
-        )
-      );
+      rzp.open();
     } catch (err) {
       setFeedback({ type: 'error', message: err.message });
-    } finally {
       setBookingBusy(false);
     }
   }
@@ -122,7 +171,7 @@ export default function EventsDashboard() {
             <input
               type="number"
               min={0}
-              placeholder="Min $"
+              placeholder="Min ₹"
               value={filters.minPrice}
               onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
@@ -130,7 +179,7 @@ export default function EventsDashboard() {
             <input
               type="number"
               min={0}
-              placeholder="Max $"
+              placeholder="Max ₹"
               value={filters.maxPrice}
               onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"

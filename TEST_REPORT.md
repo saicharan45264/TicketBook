@@ -49,9 +49,17 @@ PASS tests/events.test.js
     POST /api/events/:id/add-seats
       ✓ allows ADMIN to add seats and rejects invalid seat counts
 
-Test Suites: 3 passed, 3 total
-Tests:       24 passed, 24 total
-Line Coverage: 94.16% (Statements: 92.56%, Functions: 97.29%)
+PASS tests/payments.test.js
+  Payments API (/api/payments - Razorpay INR)
+    POST /api/payments/create-order
+      ✓ creates a Razorpay INR order in paise for valid event and ticket count
+      ✓ rejects order creation when tickets exceed seatsAvailable
+    POST /api/payments/verify-and-book
+      ✓ verifies HMAC signature, books tickets, decrements seats, and saves Razorpay IDs
+      ✓ rejects invalid payment signature with 400 without changing seats
+
+Test Suites: 4 passed, 4 total
+Tests:       28 passed, 28 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)

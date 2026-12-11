@@ -180,7 +180,7 @@ export default function AdminPage() {
                 required
                 min={0}
                 step="0.01"
-                placeholder="Price ($)"
+                placeholder="Price (₹)"
                 value={form.ticketPrice}
                 onChange={(e) => setForm({ ...form, ticketPrice: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
@@ -231,7 +231,7 @@ export default function AdminPage() {
                   <span className="font-mono text-xs text-slate-400">{ev.eventCode}</span>
                   <h3 className="text-lg font-bold text-slate-900">{ev.name}</h3>
                   <p className="text-sm text-slate-600">
-                    {ev.venue} • {new Date(ev.dateTime).toLocaleString()} • $
+                    {ev.venue} • {new Date(ev.dateTime).toLocaleString()} • ₹
                     {ev.ticketPrice.toFixed(2)} •{' '}
                     <span className="font-semibold">{ev.seatsAvailable} seats</span>
                   </p>

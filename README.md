@@ -57,6 +57,7 @@ This starts PostgreSQL 16 on `localhost:5432` and creates both `ticket_booking` 
 ```bash
 cd backend
 cp .env.example .env
+# Add your Razorpay Test Mode keys (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) in backend/.env
 npm install
 npx prisma migrate dev
 node prisma/seed.js
@@ -110,8 +111,10 @@ See [TEST_REPORT.md](./TEST_REPORT.md) for the full test execution and coverage 
   - `PUT /api/events/:id` *(Admin only)* — Update event details
   - `DELETE /api/events/:id` *(Admin only)* — Delete event
   - `POST /api/events/:id/add-seats` *(Admin only)* — Add seats to an event
-- **Bookings (Protected):**
+- **Bookings & Payments (Protected):**
   - `POST /api/events/:id/book` — Atomically book tickets (`{ "tickets": 2 }`)
+  - `POST /api/payments/create-order` — Create a Razorpay INR order for ticket booking
+  - `POST /api/payments/verify-and-book` — Verify Razorpay HMAC-SHA256 signature and confirm booking
   - `GET /api/bookings/me` — View logged-in user's bookings
   - `POST /api/bookings/:id/cancel` — Cancel own booking before event start and restore seats
 

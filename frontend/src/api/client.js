@@ -60,3 +60,16 @@ export const bookingsApi = {
   myBookings: () => request('/bookings/me'),
   cancel: (id) => request(`/bookings/${id}/cancel`, { method: 'POST' }),
 };
+
+export const paymentsApi = {
+  createOrder: (eventId, tickets) =>
+    request('/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ eventId, tickets }),
+    }),
+  verifyAndBook: (payload) =>
+    request('/payments/verify-and-book', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
