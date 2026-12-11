@@ -58,8 +58,12 @@ PASS tests/payments.test.js
       ✓ verifies HMAC signature, books tickets, decrements seats, and saves Razorpay IDs
       ✓ rejects invalid payment signature with 400 without changing seats
 
+    POST /api/bookings/:id/cancel (Razorpay refund)
+      ✓ calls Razorpay payments.refund and records razorpayRefundId on cancellation
+      ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
+
 Test Suites: 4 passed, 4 total
-Tests:       28 passed, 28 total
+Tests:       30 passed, 30 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)

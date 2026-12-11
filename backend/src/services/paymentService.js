@@ -1,22 +1,9 @@
 const crypto = require('crypto');
-const Razorpay = require('razorpay');
 const prisma = require('../db/prisma');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
+const { getRazorpayClient } = require('../utils/razorpayClient');
 const bookingService = require('./bookingService');
-
-function getRazorpayClient() {
-  if (!env.razorpayKeyId || !env.razorpayKeySecret) {
-    throw new AppError(
-      'Razorpay test keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env.',
-      503
-    );
-  }
-  return new Razorpay({
-    key_id: env.razorpayKeyId,
-    key_secret: env.razorpayKeySecret,
-  });
-}
 
 /**
  * Validates event & seat availability and creates a Razorpay order in INR (paise).

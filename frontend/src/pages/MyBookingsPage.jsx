@@ -37,7 +37,7 @@ export default function MyBookingsPage() {
       }
       setFeedback({
         type: 'success',
-        message: 'Booking cancelled and seats returned to event availability.',
+        message: `Booking cancelled, seats returned, and ₹${data.booking.refundAmount.toFixed(2)} refund initiated (${data.booking.refundStatus}).`,
       });
     } catch (err) {
       setFeedback({ type: 'error', message: err.message });
@@ -115,6 +115,11 @@ export default function MyBookingsPage() {
                     <span className="font-mono text-xs text-slate-400">
                       {booking.event.eventCode}
                     </span>
+                    {booking.status === 'CANCELLED' && booking.refundStatus !== 'NONE' && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                        {booking.refundStatus} ₹{booking.refundAmount.toFixed(2)}
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
                     {booking.event.name}
@@ -279,6 +284,30 @@ export default function MyBookingsPage() {
                     <span className="font-mono text-xs text-slate-700">
                       {selectedBooking.razorpayPaymentId}
                     </span>
+                  </>
+                )}
+                {selectedBooking.status === 'CANCELLED' && (
+                  <>
+                    <span className="text-slate-400">Refund Status</span>
+                    <span className="font-semibold text-amber-700">
+                      {selectedBooking.refundStatus} (₹{selectedBooking.refundAmount.toFixed(2)})
+                    </span>
+                    {selectedBooking.razorpayRefundId && (
+                      <>
+                        <span className="text-slate-400">Razorpay Refund ID</span>
+                        <span className="font-mono text-xs text-slate-700">
+                          {selectedBooking.razorpayRefundId}
+                        </span>
+                      </>
+                    )}
+                    {selectedBooking.refundedAt && (
+                      <>
+                        <span className="text-slate-400">Refunded At</span>
+                        <span className="font-medium text-slate-900">
+                          {new Date(selectedBooking.refundedAt).toLocaleString()}
+                        </span>
+                      </>
+                    )}
                   </>
                 )}
               </div>

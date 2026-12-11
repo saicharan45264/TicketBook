@@ -1,5 +1,6 @@
 const prisma = require('../db/prisma');
 const AppError = require('../utils/AppError');
+const { refundPayment } = require('../utils/razorpayClient');
 
 function ensureEventHasNotStarted(event, message) {
   if (new Date(event.dateTime) <= new Date()) {
@@ -67,39 +68,60 @@ async function getMyBookings(userId) {
 }
 
 /**
- * Cancels a booking owned by the user before the event starts and restores seats.
+ * Cancels a booking owned by the user before the event starts, issues a refund, and restores seats.
  */
 async function cancelBooking(userId, bookingId) {
-  return prisma.$transaction(async (tx) => {
-    const booking = await tx.booking.findUnique({
-      where: { id: bookingId },
-      include: { event: true },
+  const existing = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { event: true },
+  });
+
+  if (!existing) {
+    throw new AppError('Booking not found.', 404);
+  }
+
+  if (existing.userId !== userId) {
+    throw new AppError('You are not authorized to cancel this booking.', 403);
+  }
+
+  if (existing.status === 'CANCELLED') {
+    throw new AppError('Booking has already been cancelled.', 400);
+  }
+
+  ensureEventHasNotStarted(existing.event, 'Cannot cancel a booking after the event has started.');
+
+  let razorpayRefundId = null;
+  let refundStatus = 'REFUNDED';
+
+  if (existing.razorpayPaymentId) {
+    const refund = await refundPayment(existing.razorpayPaymentId, existing.totalPrice, {
+      bookingId: existing.id,
+      reason: 'User cancelled booking before event start',
     });
+    razorpayRefundId = refund.id || null;
+    refundStatus = refund.status === 'pending' ? 'PENDING' : 'REFUNDED';
+  }
 
-    if (!booking) {
-      throw new AppError('Booking not found.', 404);
-    }
-
-    if (booking.userId !== userId) {
-      throw new AppError('You are not authorized to cancel this booking.', 403);
-    }
-
-    if (booking.status === 'CANCELLED') {
-      throw new AppError('Booking has already been cancelled.', 400);
-    }
-
-    ensureEventHasNotStarted(booking.event, 'Cannot cancel a booking after the event has started.');
-
+  return prisma.$transaction(async (tx) => {
     const updatedBooking = await tx.booking.update({
       where: { id: bookingId },
-      data: { status: 'CANCELLED' },
-      include: { event: true },
+      data: {
+        status: 'CANCELLED',
+        refundStatus,
+        refundAmount: existing.totalPrice,
+        razorpayRefundId,
+        refundedAt: new Date(),
+      },
+      include: {
+        event: true,
+        user: { select: { id: true, name: true, email: true } },
+      },
     });
 
     await tx.event.update({
-      where: { id: booking.eventId },
+      where: { id: existing.eventId },
       data: {
-        seatsAvailable: { increment: booking.tickets },
+        seatsAvailable: { increment: existing.tickets },
       },
     });
 
