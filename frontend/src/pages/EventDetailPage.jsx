@@ -19,7 +19,7 @@ import {
   Check,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { eventsApi, bookingsApi, paymentsApi } from '../api/client';
+import { eventsApi, bookingsApi, paymentsApi, resolveAssetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import SeatMap from '../components/SeatMap';
 
@@ -320,7 +320,7 @@ export default function EventDetailPage() {
             <div className="relative h-64 w-full bg-zinc-800 sm:h-80">
               {event.imageUrl ? (
                 <img
-                  src={event.imageUrl}
+                  src={resolveAssetUrl(event.imageUrl)}
                   alt={event.name}
                   className="h-full w-full object-cover"
                 />

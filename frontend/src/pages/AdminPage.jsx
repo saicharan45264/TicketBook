@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, PlusCircle, Upload, Image as ImageIcon } from 'lucide-react';
-import { eventsApi } from '../api/client';
+import { eventsApi, resolveAssetUrl } from '../api/client';
 
 const EMPTY_FORM = {
   eventCode: '',
@@ -230,7 +230,7 @@ export default function AdminPage() {
               {form.imageUrl && (
                 <div className="mb-2.5 overflow-hidden rounded-xl border border-zinc-800">
                   <img
-                    src={form.imageUrl}
+                    src={resolveAssetUrl(form.imageUrl)}
                     alt="Event preview"
                     className="h-32 w-full object-cover"
                   />
@@ -293,7 +293,7 @@ export default function AdminPage() {
                 <div className="flex items-start gap-4">
                   {ev.imageUrl && (
                     <img
-                      src={ev.imageUrl}
+                      src={resolveAssetUrl(ev.imageUrl)}
                       alt={ev.name}
                       className="h-16 w-24 shrink-0 rounded-xl border border-zinc-800 object-cover"
                     />

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Users, Sparkles, ArrowUpRight } from 'lucide-react';
+import { resolveAssetUrl } from '../api/client';
 
 const CATEGORY_GRADIENTS = {
   concert: 'from-violet-600/80 via-fuchsia-600/60 to-zinc-900',
@@ -36,7 +37,7 @@ export default function EventCard({ event }) {
         <div className="relative h-52 w-full overflow-hidden bg-zinc-800">
           {event.imageUrl ? (
             <img
-              src={event.imageUrl}
+              src={resolveAssetUrl(event.imageUrl)}
               alt={event.name}
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
