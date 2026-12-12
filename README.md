@@ -74,9 +74,9 @@ npm run dev
 ```
 The React SPA runs at `http://localhost:5173` (proxying `/api` to `http://localhost:5001`).
 
-### Demo Accounts (from `seed.js`)
-- **Admin:** `admin@ticketbox.dev` / `Admin123!`
-- **User:** `user@ticketbox.dev` / `User123!`
+### Admin & User Accounts
+- **Admin Login:** Enter `admin` in the Email field and `admin@123` as the Password.
+- **User Account:** Register any valid, deliverable email address (verified via 6-digit email OTP) or sign in with a registered account.
 
 ---
 
