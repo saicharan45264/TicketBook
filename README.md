@@ -122,7 +122,26 @@ See [TEST_REPORT.md](./TEST_REPORT.md) for the full test execution and coverage 
 
 ## Screenshots
 
-> Add screenshots of your running application here (e.g., Login/Register, Upcoming Events Dashboard, My Bookings, and Admin Event Management) before final submission.
+### 1. Login & Registration (with Email OTP & Forgot Password)
+![Login Page](./screenshots/01-login.png)
+
+### 2. Upcoming Events Dashboard & Search
+![Events Dashboard Top](./screenshots/02-events-dashboard-top.jpg)
+![Events Grid](./screenshots/03-events-dashboard-list.jpg)
+
+### 3. Event Details & Stand Pricing
+![Event Details](./screenshots/04-event-details.jpg)
+
+### 4. Interactive Circular Stadium Blueprint & Zoomable Curved Seat Selection
+![Circular Stadium Blueprint](./screenshots/05-stadium-layout.jpg)
+![Curved Stand Seat Selection](./screenshots/06-curved-seat-selection.jpg)
+
+### 5. Razorpay INR Checkout & Payment Confirmation
+![Razorpay Checkout](./screenshots/07-razorpay-checkout.jpg)
+![Razorpay Payment Successful](./screenshots/08-razorpay-success.jpg)
+
+### 6. Booking Confirmation Card & Individual QR Passes
+![Booking Confirmation & QR Passes](./screenshots/09-booking-confirmation-qr.jpg)
 
 ---
 
