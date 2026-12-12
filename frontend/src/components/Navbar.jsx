@@ -29,9 +29,6 @@ export default function Navbar() {
             <Ticket className="h-5 w-5" />
           </span>
           <span>TicketBox</span>
-          <span className="hidden rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-violet-300 sm:inline-block">
-            District
-          </span>
         </Link>
 
         {isAuthenticated && (

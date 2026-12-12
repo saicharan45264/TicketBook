@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, RotateCcw, Sparkles } from 'lucide-react';
+import { Search, RotateCcw } from 'lucide-react';
 import { eventsApi } from '../api/client';
 import EventCard from '../components/EventCard';
 
@@ -78,11 +78,7 @@ export default function EventsDashboard() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="relative mb-8 overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-950/90 via-zinc-900 to-fuchsia-950/80 p-7 shadow-xl sm:p-10">
         <div className="relative z-10 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-violet-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Curated Live Experiences
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
             Discover what’s happening in your district
           </h1>
           <p className="mt-2 text-sm text-zinc-300 sm:text-base">
