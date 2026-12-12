@@ -15,6 +15,11 @@ PASS tests/auth.test.js
       ✓ logs in with valid credentials and returns JWT token
       ✓ rejects wrong password with 401
       ✓ rejects unknown email with 401
+    Registration OTP Verification (/api/auth/register/send-otp & verify-otp)
+      ✓ rejects mismatched password and confirmPassword with 400
+      ✓ sends OTP, rejects invalid OTP, and creates user on valid OTP
+    Forgot Password (/api/auth/forgot-password/send-otp & reset)
+      ✓ sends reset OTP, validates confirmPassword, resets password, and allows login with new password
 
 PASS tests/bookings.test.js
   Bookings API (/api/events/:id/book & /api/bookings)
@@ -70,7 +75,7 @@ PASS tests/payments.test.js
       ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
 
 Test Suites: 4 passed, 4 total
-Tests:       36 passed, 36 total
+Tests:       39 passed, 39 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)

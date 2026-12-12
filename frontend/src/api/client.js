@@ -23,8 +23,16 @@ async function request(path, options = {}) {
 export const authApi = {
   register: (payload) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  sendRegisterOtp: (payload) =>
+    request('/auth/register/send-otp', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyRegisterOtp: (payload) =>
+    request('/auth/register/verify-otp', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  sendForgotPasswordOtp: (email) =>
+    request('/auth/forgot-password/send-otp', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (payload) =>
+    request('/auth/forgot-password/reset', { method: 'POST', body: JSON.stringify(payload) }),
 };
 
 export const eventsApi = {

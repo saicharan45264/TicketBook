@@ -29,6 +29,12 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
+  async function verifyRegisterOtp(details) {
+    const data = await authApi.verifyRegisterOtp(details);
+    saveSession(data);
+    return data.user;
+  }
+
   function logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -45,6 +51,7 @@ export function AuthProvider({ children }) {
         isAdmin: user?.role === 'ADMIN',
         login,
         register,
+        verifyRegisterOtp,
         logout,
       }}
     >

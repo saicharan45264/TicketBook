@@ -104,4 +104,40 @@ async function sendBookingConfirmationEmail(booking) {
   });
 }
 
-module.exports = { sendBookingConfirmationEmail };
+/**
+ * Sends a 6-digit OTP verification email for account registration or password reset.
+ */
+async function sendOtpEmail(email, otp, purpose, name = '') {
+  if (process.env.NODE_ENV === 'test') return;
+  const mailer = getTransporter();
+  if (!mailer) {
+    throw new Error('Email service is not configured on the server.');
+  }
+
+  const isReset = purpose === 'RESET_PASSWORD';
+  const subject = isReset
+    ? '🔐 TicketBox Password Reset OTP'
+    : '✉️ Verify Your TicketBox Account (OTP)';
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#ffffff;color:#18181b;border:1px solid #e4e4e7;border-radius:16px;">
+      <h2 style="margin:0 0 8px;font-size:20px;">${isReset ? '🔐 Reset Your Password' : '✉️ Verify Your Email'}</h2>
+      <p style="margin:0 0 16px;color:#52525b;font-size:14px;">
+        ${name ? `Hi ${name}, ` : ''}Use the 6-digit OTP below to ${isReset ? 'reset your TicketBox password' : 'complete your TicketBox registration'}. It expires in 10 minutes.
+      </p>
+      <div style="background:#f4f4f5;padding:18px;border-radius:12px;text-align:center;letter-spacing:8px;font-size:28px;font-weight:800;color:#4f46e5;">
+        ${otp}
+      </div>
+      <p style="margin:16px 0 0;font-size:12px;color:#71717a;">If you did not request this, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  await mailer.sendMail({
+    from: env.emailFrom,
+    to: email,
+    subject,
+    html,
+  });
+}
+
+module.exports = { sendBookingConfirmationEmail, sendOtpEmail };
