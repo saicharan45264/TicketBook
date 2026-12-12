@@ -39,7 +39,10 @@ export default function MyBookingsPage() {
       }
       setFeedback({
         type: 'success',
-        message: `Booking cancelled, seats returned, and ₹${data.booking.refundAmount.toFixed(2)} refund initiated (${data.booking.refundStatus}).`,
+        message:
+          data.booking.refundAmount > 0
+            ? `Booking cancelled, seats returned, and ₹${data.booking.refundAmount.toFixed(2)} refund initiated (${data.booking.refundStatus}).`
+            : 'Booking cancelled and seats returned. No refund applies within 2 hours of the event.',
       });
     } catch (err) {
       setFeedback({ type: 'error', message: err.message });

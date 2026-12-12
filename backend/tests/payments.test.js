@@ -181,13 +181,13 @@ describe('Payments API (/api/payments - Razorpay INR)', () => {
       expect(mockPaymentsRefund).toHaveBeenCalledWith(
         paymentId,
         expect.objectContaining({
-          amount: 99800,
+          amount: 89820,
         })
       );
       expect(cancelRes.body.booking).toMatchObject({
         status: 'CANCELLED',
         refundStatus: 'REFUNDED',
-        refundAmount: 998,
+        refundAmount: 898.2,
         razorpayRefundId: 'rfnd_test_001',
       });
 
@@ -227,6 +227,50 @@ describe('Payments API (/api/payments - Razorpay INR)', () => {
 
       const ev = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });
       expect(ev.seatsAvailable).toBe(8);
+    });
+
+    it('issues 0% refund and skips Razorpay refund when cancelled within 2 hours of event', async () => {
+      const soonEvent = await prisma.event.create({
+        data: {
+          eventCode: 'RZP-SOON',
+          name: 'Starting Soon Show',
+          venue: 'Hyderabad',
+          category: 'concert',
+          dateTime: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
+          ticketPrice: 500,
+          seatsAvailable: 10,
+        },
+      });
+
+      const orderId = 'order_soon_1';
+      const paymentId = 'pay_soon_1';
+      const signature = crypto
+        .createHmac('sha256', env.razorpayKeySecret)
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+
+      const bookRes = await request(app)
+        .post('/api/payments/verify-and-book')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          eventId: soonEvent.id,
+          tickets: 2,
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+        });
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(200);
+      expect(mockPaymentsRefund).not.toHaveBeenCalled();
+      expect(cancelRes.body.booking).toMatchObject({
+        status: 'CANCELLED',
+        refundStatus: 'NONE',
+        refundAmount: 0,
+      });
     });
   });
 });

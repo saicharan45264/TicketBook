@@ -62,7 +62,7 @@ const FAQS = [
   },
   {
     q: 'Can I cancel my booking and get a refund?',
-    a: 'Yes! You can cancel any confirmed booking from "My Bookings" before the event start time. Your seats are released immediately and a full refund in ₹ is initiated.',
+    a: 'Yes! You can cancel from "My Bookings" before the event starts. Refunds are tiered: 90% (>24h before), 80% (12–24h), 60% (6–12h), 30% (2–6h), and no refund within 2 hours of the event.',
   },
   {
     q: 'Is parking available at the venue?',
@@ -395,20 +395,22 @@ export default function EventDetailPage() {
                 </p>
               </div>
               <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
-                <p className="text-xs uppercase tracking-wider text-zinc-500">Ticket Limit</p>
-                <p className="mt-1 font-semibold text-zinc-200">Min 1, Max 6 per account</p>
-              </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
                 <p className="text-xs uppercase tracking-wider text-zinc-500">Entry Pass</p>
                 <p className="mt-1 font-semibold text-zinc-200">
-                  Individual QR code per ticket (shareable)
+                  Individual QR code per ticket
                 </p>
               </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4">
-                <p className="text-xs uppercase tracking-wider text-zinc-500">Cancellation</p>
-                <p className="mt-1 font-semibold text-zinc-200">
-                  Full ₹ refund before event start
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 sm:col-span-2">
+                <p className="text-xs uppercase tracking-wider text-zinc-500">
+                  Cancellation Policy
                 </p>
+                <ul className="mt-2 grid grid-cols-1 gap-1.5 text-xs font-medium text-zinc-300 sm:grid-cols-2">
+                  <li>• Within 2 hrs of event: <span className="text-rose-400">No refund (0%)</span></li>
+                  <li>• 2 – 6 hrs before event: <span className="text-amber-300">30% refund</span></li>
+                  <li>• 6 – 12 hrs before event: <span className="text-amber-200">60% refund</span></li>
+                  <li>• 12 – 24 hrs before event: <span className="text-emerald-300">80% refund</span></li>
+                  <li className="sm:col-span-2">• More than 24 hrs before event: <span className="text-emerald-400">90% refund</span></li>
+                </ul>
               </div>
             </div>
           </section>

@@ -128,8 +128,28 @@ async function getMyBookings(userId) {
   });
 }
 
+function calculateRefundPolicy(eventDateTime, totalPrice) {
+  const hoursUntilEvent = (new Date(eventDateTime).getTime() - Date.now()) / (1000 * 60 * 60);
+
+  let percentage = 0.9;
+  if (hoursUntilEvent < 2) {
+    percentage = 0;
+  } else if (hoursUntilEvent < 6) {
+    percentage = 0.3;
+  } else if (hoursUntilEvent < 12) {
+    percentage = 0.6;
+  } else if (hoursUntilEvent < 24) {
+    percentage = 0.8;
+  }
+
+  return {
+    percentage,
+    refundAmount: Number((totalPrice * percentage).toFixed(2)),
+  };
+}
+
 /**
- * Cancels a booking owned by the user before the event starts, issues a refund, and restores seats.
+ * Cancels a booking owned by the user before the event starts, issues a tiered refund, and restores seats.
  */
 async function cancelBooking(userId, bookingId) {
   const existing = await prisma.booking.findUnique({
@@ -151,11 +171,13 @@ async function cancelBooking(userId, bookingId) {
 
   ensureEventHasNotStarted(existing.event, 'Cannot cancel a booking after the event has started.');
 
-  let razorpayRefundId = null;
-  let refundStatus = 'REFUNDED';
+  const { refundAmount } = calculateRefundPolicy(existing.event.dateTime, existing.totalPrice);
 
-  if (existing.razorpayPaymentId) {
-    const refund = await refundPayment(existing.razorpayPaymentId, existing.totalPrice, {
+  let razorpayRefundId = null;
+  let refundStatus = refundAmount > 0 ? 'REFUNDED' : 'NONE';
+
+  if (existing.razorpayPaymentId && refundAmount > 0) {
+    const refund = await refundPayment(existing.razorpayPaymentId, refundAmount, {
       bookingId: existing.id,
       reason: 'User cancelled booking before event start',
     });
@@ -169,9 +191,9 @@ async function cancelBooking(userId, bookingId) {
       data: {
         status: 'CANCELLED',
         refundStatus,
-        refundAmount: existing.totalPrice,
+        refundAmount,
         razorpayRefundId,
-        refundedAt: new Date(),
+        refundedAt: refundAmount > 0 ? new Date() : null,
       },
       include: {
         event: true,

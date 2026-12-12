@@ -221,7 +221,7 @@ describe('Bookings API (/api/events/:id/book & /api/bookings)', () => {
       expect(cancelRes.status).toBe(200);
       expect(cancelRes.body.booking.status).toBe('CANCELLED');
       expect(cancelRes.body.booking.refundStatus).toBe('REFUNDED');
-      expect(cancelRes.body.booking.refundAmount).toBe(200);
+      expect(cancelRes.body.booking.refundAmount).toBe(180);
       expect(cancelRes.body.booking.refundedAt).toBeTruthy();
 
       const restoredEvent = await prisma.event.findUnique({ where: { id: upcomingEvent.id } });

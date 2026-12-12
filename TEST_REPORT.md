@@ -73,9 +73,10 @@ PASS tests/payments.test.js
     POST /api/bookings/:id/cancel (Razorpay refund)
       ✓ calls Razorpay payments.refund and records razorpayRefundId on cancellation
       ✓ keeps booking CONFIRMED and seats unchanged if Razorpay refund API fails
+      ✓ issues 0% refund and skips Razorpay refund when cancelled within 2 hours of event
 
 Test Suites: 4 passed, 4 total
-Tests:       39 passed, 39 total
+Tests:       40 passed, 40 total
 ```
 
 ## Frontend Component Tests (Vitest + React Testing Library)
