@@ -24,6 +24,11 @@ enum RefundStatus {
   FAILED
 }
 
+enum OtpPurpose {
+  REGISTER
+  RESET_PASSWORD
+}
+
 model User {
   id           String    @id @default(uuid())
   name         String
@@ -73,4 +78,17 @@ model Booking {
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@map("bookings")
+}
+
+model OtpVerification {
+  id        String     @id @default(uuid())
+  email     String
+  otp       String
+  purpose   OtpPurpose
+  payload   Json?
+  expiresAt DateTime   @map("expires_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@unique([email, purpose])
+  @@map("otp_verifications")
 }
